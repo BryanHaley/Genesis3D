@@ -107,10 +107,17 @@ typedef struct tagRECT
 	#define DllExport	extern "C" __declspec( dllexport )
 #endif
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define DRV_VERSION_MAJOR		101			// FDNY's own
+#define DRV_VERSION_MINOR		1
+#define DRV_VMAJS				"101"
+#define DRV_VMINS				"1"
+#else
 #define DRV_VERSION_MAJOR		100			// Genesis 1.0
 #define DRV_VERSION_MINOR		3			// >= 3.0 added fog
 #define DRV_VMAJS				"100"
 #define DRV_VMINS				"3"
+#endif
 
 #ifndef US_TYPEDEFS
 #define US_TYPEDEFS
@@ -140,6 +147,7 @@ typedef struct geRDriver_THandle	geRDriver_THandle;
 
 /* 04/07/2003 Wendell Buckner
     BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 #define RDRIVER_PF_BUMPMAP_SHIFT             (RDRIVER_PF_OPTIONAL_SHIFT + 3)
 #define RDRIVER_PF_COMBINE_BUMPMAP_SHIFT     (RDRIVER_PF_OPTIONAL_SHIFT + 4)
 
@@ -148,6 +156,7 @@ typedef struct geRDriver_THandle	geRDriver_THandle;
 #define RDRIVER_PF_COMBINE_EMBMBUMPMAP_SHIFT   (RDRIVER_PF_OPTIONAL_SHIFT + 4)
 #define RDRIVER_PF_COMBINE_DOT3BUMPMAP_SHIFT   (RDRIVER_PF_OPTIONAL_SHIFT + 5)
 #define RDRIVER_PF_COMBINE_EMBOSSBUMPMAP_SHIFT (RDRIVER_PF_OPTIONAL_SHIFT + 6)
+#endif
 
 /* 05/04/2004 Wendell Buckner
     TODO: CUBEMAPPING 
@@ -165,6 +174,7 @@ typedef struct geRDriver_THandle	geRDriver_THandle;
 
 /* 04/07/2003 Wendell Buckner
     BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 #define RDRIVER_PF_BUMPMAP				(1<<RDRIVER_PF_BUMPMAP_SHIFT)
 #define RDRIVER_PF_COMBINE_BUMPMAP		(1<<RDRIVER_PF_COMBINE_BUMPMAP_SHIFT)
 
@@ -173,6 +183,7 @@ typedef struct geRDriver_THandle	geRDriver_THandle;
 #define RDRIVER_PF_COMBINE_EMBMBUMPMAP	 (1<<RDRIVER_PF_COMBINE_BUMPMAP_SHIFT)
 #define RDRIVER_PF_COMBINE_DOT3BUMPMAP	 (1<<RDRIVER_PF_COMBINE_DOT3BUMPMAP_SHIFT)
 #define RDRIVER_PF_COMBINE_EMBOSSBUMPMAP (1<<RDRIVER_PF_COMBINE_EMBOSSBUMPMAP_SHIFT)
+#endif
 
 /* 05/04/2004 Wendell Buckner
     TODO: CUBEMAPPING 
@@ -287,6 +298,81 @@ typedef struct
 
 	geFloat		DrawScaleU;						// How much to scale right before draw
 	geFloat		DrawScaleV;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+} DRV_TexInfo;
+
+// Render Flags for ALL render functions
+#define DRV_RENDER_FLUSH		(1<<0)	// This render happens now, and isn't collected
+#define DRV_RENDER_LATER		(1<<1)	// After everything else, in the order given
+#define DRV_RENDER_ALPHA		(1<<2)	// Render function should expect alpha set in vertices
+#define DRV_RENDER_BLEND		(1<<3)	// Blended, whatever the vertices say. The world has no lightmaps then
+#define DRV_RENDER_NO_ZMASK		(1<<4)	// No zbuffering should be performed
+#define DRV_RENDER_NO_ZWRITE	(1<<5)	// No z writing will be performed
+#define DRV_RENDER_CLAMP_UV		(1<<6)	// Clamp UV in both directions
+#define DRV_RENDER_ADD			(1<<7)	// Added to what is behind it
+#define DRV_RENDER_NO_FILTER	(1<<8)	// Shows the texture's pixels when it is near
+#define DRV_RENDER_NO_FOG		(1<<9)	// Not hidden by fog
+
+//
+//  PolyMode flags	(A method to override how polys are drawn for debugging purposes...)
+//
+// Put these in the poly flags!!!  They are currently not used right now...
+#define DRV_POLYMODE_NORMAL		1			// Draw as is
+#define DRV_POLYMODE_GOURAUD	2			// Gouraud only
+#define DRV_POLYMODE_LINES		3			// Outlines only
+
+
+typedef struct
+{
+	geFloat	x,y,z;						// geFloat 3d z value
+	geFloat	u,v;						// geFloat texture coords
+	geFloat	r,g,b,a;					// Color of point, and Alpha
+} DRV_TLVertex;
+
+typedef struct
+{
+	char				AppName[512];
+	S32					Driver;
+	char				DriverName[512];
+	S32					Mode;
+	char				ModeName[512];
+	S32					Width;
+	S32					Height;
+	HWND				hWnd;
+} DRV_DriverHook;
+
+typedef struct
+{
+	// Texture info
+	geVec3d		VecU;
+	geVec3d		VecV;
+	int32		TexMinsX;
+	int32		TexMinsY;
+	int32		TexWidth;
+	int32		TexHeight;
+	geFloat		TexShiftX;
+	geFloat		TexShiftY;
+
+	// Camera info
+	geXForm3d	CXForm;
+	geVec3d		CPov;
+
+	geFloat		XCenter;
+	geFloat		YCenter;
+
+	geFloat		XScale;
+	geFloat		YScale;
+	geFloat		XScaleInv;			// 1 / XScale
+	geFloat		YScaleInv;			// 1 / YScale;
+	geFloat		ZScale;				// camera z scale
+
+
+	geVec3d		PlaneNormal;		// Face normal
+	geFloat		PlaneDist;
+	geVec3d		RPlaneNormal;		// Rotated Face normal
+	geVec3d		Pov;
+} GInfo;
+#else
 } DRV_TexInfo;
     
 // Render Flags for ALL render functions
@@ -378,6 +464,7 @@ typedef struct
 	geVec3d		Pov;
 } GInfo;
 #endif
+#endif
 
 // What the driver can support as far as texture mapping is concerned
 #define DRV_SUPPORT_ALPHA					(1<<0)		// Driver can do alpha blending
@@ -386,10 +473,12 @@ typedef struct
 
 /* 02/21/2004 Wendell Buckner                                                         
     DOT3 BUMPMAPPING                                                                  */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 #define DRV_SUPPORT_EMBM					(1<<3)		// Gamma function works with the driver
 #define DRV_SUPPORT_DOT3					(1<<4)		// Gamma function works with the driver
 // changed QD
 #define DRV_SUPPORT_STENCIL					(1<<5)		// supports 8bit stencil buffer
+#endif
 
 // A hint to the engine as far as what to turn on and off...
 #define DRV_PREFERENCE_NO_MIRRORS			(1<<0)		// Engine should NOT render mirrors
@@ -421,6 +510,9 @@ typedef geBoolean DRIVERCC DRV_SHUTDOWN(void);
 typedef geBoolean DRIVERCC DRV_RESET(void);
 typedef geBoolean DRIVERCC DRV_UPDATE_WINDOW(void);
 typedef geBoolean DRIVERCC DRV_SET_ACTIVE(geBoolean active);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+typedef geBoolean DRIVERCC DRV_NATIVE_COMMAND(void *Command);		// geNativeCommand
+#endif
 
 // Texture surface functions
 typedef geRDriver_THandle *DRIVERCC CREATE_TEXTURE(int32 Width, int32 Height, int32 NumMipLevels, const geRDriver_PixelFormat *PixelFormat);
@@ -439,6 +531,9 @@ typedef geBoolean DRIVERCC THANDLE_GET_INFO(geRDriver_THandle *THandle, int32 Mi
 
 /* 05/19/2003 Wendell Buckner
     BUMPMAPPING */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+typedef geBoolean DRIVERCC BEGIN_SCENE(geBoolean Clear, geBoolean ClearZ, RECT *WorldRect);
+#else
 typedef geBoolean DRIVERCC COMBINE_TEXTURE(geRDriver_THandle **THandle,int32 THandleCount);
 typedef geBoolean DRIVERCC UNCOMBINE_TEXTURE(geRDriver_THandle **THandle,int32 THandleCount);
 
@@ -446,6 +541,7 @@ typedef geBoolean DRIVERCC UNCOMBINE_TEXTURE(geRDriver_THandle **THandle,int32 T
 // changed QD Shadows
 //typedef geBoolean DRIVERCC BEGIN_SCENE(geBoolean Clear, geBoolean ClearZ, RECT *WorldRect);
 typedef geBoolean DRIVERCC BEGIN_SCENE(geBoolean Clear, geBoolean ClearZ, geBoolean ClearStencil, RECT *WorldRect);
+#endif
 // end change
 typedef geBoolean DRIVERCC END_SCENE(void);
 typedef geBoolean DRIVERCC BEGIN_WORLD(void);
@@ -455,16 +551,20 @@ typedef geBoolean DRIVERCC END_MESHES(void);
 typedef geBoolean DRIVERCC BEGIN_MODELS(void);
 typedef geBoolean DRIVERCC END_MODELS(void);
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 typedef geBoolean DRIVERCC BEGIN_SHADOWVOLUMES(void);
 typedef geBoolean DRIVERCC END_SHADOWVOLUMES(void);
+#endif
 // end change
 // Render functions
 typedef geBoolean DRIVERCC RENDER_G_POLY(DRV_TLVertex *Pnts, S32 NumPoints, U32 Flags);
 typedef geBoolean DRIVERCC RENDER_W_POLY(DRV_TLVertex *Pnts, S32 NumPoints, geRDriver_THandle *THandle, DRV_TexInfo *TexInfo, DRV_LInfo *LInfo, U32 Flags);
 typedef geBoolean DRIVERCC RENDER_MT_POLY(DRV_TLVertex *Pnts, S32 NumPoints, geRDriver_THandle *THandle, U32 Flags);
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 typedef geBoolean DRIVERCC RENDER_S_POLY(DRV_XYZVertex *Pnts, S32 NumPoints, U32 Flags);
 typedef geBoolean DRIVERCC DRAW_SHADOWPOLY(geFloat r, geFloat g, geFloat b, geFloat a);
+#endif
 // end change
 
 typedef geBoolean DRIVERCC DRAW_DECAL(geRDriver_THandle *THandle, RECT *SRect, int32 x, int32 y);
@@ -474,7 +574,9 @@ typedef geBoolean DRIVERCC SCREEN_SHOT(const char *Name);
 typedef geBoolean DRIVERCC SET_GAMMA(geFloat Gamma);
 typedef geBoolean DRIVERCC GET_GAMMA(geFloat *Gamma);
 typedef geBoolean DRIVERCC DRV_SET_FOG_ENABLE(geBoolean Enable, geFloat r, geFloat g, geFloat b, geFloat Start, geFloat End);
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 typedef geBoolean DRIVERCC DRV_SET_CLEARCOLOR(geFloat r, geFloat g, geFloat b);
+#endif
 
 typedef void SETUP_LIGHTMAP_CB(DRV_LInfo *LInfo, geBoolean *Dynamic);
 
@@ -500,6 +602,9 @@ typedef struct
 	DRV_RESET					*Reset;
 	DRV_UPDATE_WINDOW			*UpdateWindow;
 	DRV_SET_ACTIVE				*SetActive;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	DRV_NATIVE_COMMAND			*NativeCommand;
+#endif
 	
 	// Create/Destroy texture functions
 	CREATE_TEXTURE		*THandle_Create;
@@ -529,9 +634,11 @@ typedef struct
 	BEGIN_MODELS		*BeginModels;
 	END_MODELS			*EndModels;
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	BEGIN_SHADOWVOLUMES	*BeginShadowVolumes;
 	END_SHADOWVOLUMES	*EndShadowVolumes;
 	S32					StencilTestMode; // zpass = 1 or zfail = 0?
+#endif
 // end change
 	
 	// Render functions
@@ -539,8 +646,10 @@ typedef struct
 	RENDER_W_POLY		*RenderWorldPoly;
 	RENDER_MT_POLY		*RenderMiscTexturePoly;
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	RENDER_S_POLY		*RenderStencilPoly;
 	DRAW_SHADOWPOLY		*DrawShadowPoly;
+#endif
 // end change
 
 	//Decal functions
@@ -557,6 +666,15 @@ typedef struct
 	GET_GAMMA			*GetGamma;
 
 	DRV_SET_FOG_ENABLE	*SetFogEnable;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	DRV_EngineSettings	*EngineSettings;
+
+	// The engine supplies these for the drivers misc use
+	SETUP_LIGHTMAP_CB	*SetupLightmap;
+
+	// Temp hack global
+	GInfo				*GlobalInfo;
+#else
 	DRV_SET_CLEARCOLOR	*SetClearColor;
 	
 	// Driver preferences
@@ -574,6 +692,7 @@ typedef struct
     BUMPMAPPING */
 	COMBINE_TEXTURE		*THandle_Combine;
 	UNCOMBINE_TEXTURE	*THandle_UnCombine;
+#endif
 } DRV_Driver;
 
 typedef geBoolean DRV_Hook(DRV_Driver **Hook);
@@ -598,9 +717,13 @@ typedef enum
 	RENDER_NONE,
 	RENDER_WORLD,
 	RENDER_MESHES,
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	RENDER_MODELS
+#else
 	RENDER_MODELS,
 // changed QD Shadows
 	RENDER_SHADOWVOLUMES
+#endif
 // end change
 } DRV_RENDER_MODE;
 

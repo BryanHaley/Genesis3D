@@ -96,6 +96,7 @@ geBoolean Trace_WorldCollisionExact2(geWorld *World,
 
 // changed QD Shadows
 // Internal only doesn't check meshes or actors, and ignores translucent contents (CLIP, WINDOW...)
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean Trace_WorldCollisionExact3(geWorld *World, 
 									const geVec3d *Front, 
 									const geVec3d *Back,
@@ -103,6 +104,7 @@ geBoolean Trace_WorldCollisionExact3(geWorld *World,
 									int32 *Node,
 									int32 *Plane,
 									int32 *Side);
+#endif
 // end change
 
 geBoolean Trace_MiscCollision(GFX_BNode *BNodes, GFX_Plane *Planes, const geVec3d *Mins, const geVec3d *Maxs, const geVec3d *Front, const geVec3d *Back, geXForm3d *XForm, geVec3d *I, GFX_Plane *P);
@@ -137,7 +139,9 @@ geBoolean Trace_InverseTreeFromBox(geVec3d *Mins, geVec3d *Maxs, GFX_BNode *BNod
 
 geBoolean Trace_GetContents(geWorld *World, const geVec3d *Pos, const geVec3d *Mins, const geVec3d *Maxs, uint32 Flags, uint32 UserFlags, GE_CollisionCB *CollisionCB, void *Context, GE_Contents *Contents);
 // changed texture name
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean Trace_GetTexureName(geWorld *World, const geVec3d *Pos, const geVec3d *Mins, const geVec3d *Maxs, char *TexName);
+#endif
 // end change texture name
 
 void Trace_GetMoveBox(const geVec3d *Mins, const geVec3d *Maxs, const geVec3d *Front, const geVec3d *Back, geVec3d *OMins, geVec3d *OMaxs);

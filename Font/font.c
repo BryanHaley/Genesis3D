@@ -35,6 +35,10 @@
 
 #include "font.h"
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#undef isspace		// Called, not looked up in a table
+#endif
+
 #pragma warning (disable:4514)	// unreferenced inline function (caused by Windows)
 
 //*************************************************************************************** 

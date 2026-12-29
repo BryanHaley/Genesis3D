@@ -62,7 +62,11 @@ typedef enum
 //=====================================================================================
 
 #define MAX_CLIENT_STRING_LEN	80
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define MAX_CLIENT_STRINGS		40
+#else
 #define MAX_CLIENT_STRINGS		20
+#endif
 
 typedef struct 
 {
@@ -86,7 +90,11 @@ typedef struct
 	by Sys_GetCPUFreq is to large for the following variable make it a large_integer
 	Fix provide by Latex and IronDragon from the genesis3d forum
 	int32		  Freq; */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	int32		Freq;
+#else
 	LARGE_INTEGER Freq;
+#endif
 } Sys_CPUInfo;
 
 typedef struct geDriver_Mode
@@ -217,6 +225,7 @@ typedef struct geEngine
 	geFloat				FogStart;
 	geFloat				FogEnd;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geFloat				ClearR;
 	geFloat				ClearG;
 	geFloat				ClearB;
@@ -228,10 +237,21 @@ typedef struct geEngine
 	geFloat				ShadowG;
 	geFloat				ShadowB;
 	geFloat				ShadowA;
+#endif
 // end change
 	geEngine_FrameState	FrameState;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geEngine_AppLogFunc	*AppLogFunc;				// Where the game wants messages to go. May be NULL
+#endif
 } geEngine;
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+// AppLog(Severity, Format, ...) sends a message to the game's log
+typedef void Sys_AppLogFunc(int Severity, const char *Format, ...);
+Sys_AppLogFunc *Sys_SetAppLogPlace(const char *File, int Line);
+#define AppLog	(*Sys_SetAppLogPlace(__FILE__, __LINE__))
+#endif
 
 //=====================================================================================
 //	Function prototypes

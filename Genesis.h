@@ -26,6 +26,7 @@
 #define GENESIS_H
 
 #include "BaseType.h"
+#include "xtra_g3d.h"
 #include "Vec3d.h"
 #include "XForm3d.h"
 #include "GETypes.h"
@@ -97,6 +98,19 @@ typedef enum
 } gePoly_Type;
 
 // Poly Fx flags
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+// These go to the driver as they are (DRV_RENDER_*)
+#define GE_RENDER_FIRST					(1<<0)			// Drawn at once, before the polys that are collected
+#define GE_RENDER_LAST					(1<<1)			// Drawn after everything else, in the order given
+#define GE_RENDER_ALPHA					(1<<2)			// Uses the alpha of its vertices
+#define GE_RENDER_BLEND					(1<<3)			// Blended, whatever the alpha of its vertices
+#define GE_RENDER_DO_NOT_OCCLUDE_SELF	(1<<4)			// Renders under any condition.  Useful for halos, etc...
+#define	GE_RENDER_DO_NOT_OCCLUDE_OTHERS	(1<<5)			// Poly will not occlude others
+#define GE_RENDER_CLAMP_UV				(1<<6)			// Clamp UV's in both directions
+#define GE_RENDER_ADD					(1<<7)			// Added to what is behind it
+#define GE_RENDER_NO_FILTER				(1<<8)			// Shows the texture's pixels when it is near
+#define GE_RENDER_NO_FOG				(1<<9)
+#else
 #define	GE_RENDER_DO_NOT_OCCLUDE_OTHERS	(1<<0)			// Poly will not occlude others
 #define GE_RENDER_DO_NOT_OCCLUDE_SELF	(1<<1)			// Renders under any condition.  Useful for halos, etc...
 #define	GE_RENDER_BACKFACED				(1<<2)			// Poly should be backfaced from the Camera's Pov
@@ -104,7 +118,7 @@ typedef enum
 #define GE_RENDER_CLAMP_UV				(1<<4)			// Clamp UV's in both directions
 #define GE_RENDER_NO_FOG				(1<<5)
 #define GE_RENDER_NO_CLIP				(1<<6)
-
+#endif
 // World Add flags
 #define GE_WORLD_RENDER				(1<<0)
 #define GE_WORLD_COLLIDE			(1<<1)
@@ -259,14 +273,23 @@ GENESISAPI geBoolean	geEngine_SetDriverAndMode(	geEngine *Engine,
 													geDriver *Driver, 
 													geDriver_Mode *DriverMode);
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean	geEngine_SetDriverAndModeNoSplash(	geEngine *Engine, 
 													geDriver *Driver, 
 													geDriver_Mode *DriverMode);
+#endif
 
 GENESISAPI geBoolean	geEngine_ShutdownDriver(geEngine *Engine);
 
 GENESISAPI geBoolean	geEngine_BeginFrame(geEngine *Engine, geCamera *Camera, geBoolean ClearScreen);
 GENESISAPI geBoolean	geEngine_EndFrame(geEngine *Engine);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI geBoolean	geEngine_FlushPipeline(geEngine *Engine);
+GENESISAPI geBoolean	geEngine_NativeCommand(geEngine *Engine, geNativeCommand *Command);
+
+typedef void geEngine_AppLogFunc(unsigned int Severity, const char *Message, const char *File, int Line);
+GENESISAPI void		geEngine_EnableAppLog(geEngine *Engine, geEngine_AppLogFunc *AppLog);
+#endif
 
 GENESISAPI geBoolean	geEngine_RenderWorld(geEngine *Engine, geWorld *World, geCamera *Camera, geFloat Time);
 GENESISAPI geBoolean	geEngine_Printf(geEngine *Engine, int32 x, int32 y, const char *String, ...);
@@ -278,11 +301,13 @@ GENESISAPI void			GENESISCC geEngine_RenderPolyArray(const geEngine *Engine, con
 								const geBitmap *Texture, uint32 Flags);
 
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean	geEngine_SetStencilShadowsEnable(geEngine *Engine, geBoolean Enable, int NumLights, geFloat r, geFloat g, geFloat b, geFloat a);
 
 GENESISAPI void			GENESISCC geEngine_RenderPolyStencil(const geEngine *Engine, const geVec3d *Points, 
 								int NumPoints, uint32 Flags);
 GENESISAPI void			GENESISCC geEngine_DrawShadowPoly(geEngine *Engine, GE_RGBA ShadowColor);
+#endif
 // end change
 
 GENESISAPI geBoolean GENESISCC geEngine_DrawAlphaBitmap(	
@@ -311,7 +336,9 @@ GENESISAPI geBoolean	geEngine_SetFogEnable(geEngine *Engine, geBoolean Enable, g
 						//  r,g,b is the color of the fog
 						//  Start is how far out from the camera is not fogged - this is where the fog begins
 						//  End is how far out from the camera where the fog fully obscures things
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean	geEngine_SetClearColor(geEngine *Engine, geFloat r, geFloat g, geFloat b);
+#endif
 				
 
 GENESISAPI geBoolean	geEngine_ScreenShot(geEngine *Engine, const char *FileName);
@@ -404,7 +431,9 @@ GENESISAPI void *geSound_GetDSound(void);
 //================================================================================
 //  Sprite Support
 //================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 #include "Sprite.h"
+#endif
 //MRB END
 
 
@@ -421,9 +450,11 @@ GENESISAPI geBoolean	geWorld_SetActorFlags  (geWorld *World, geActor *Actor, uin
 
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean	geWorld_RemoveSprite    (geWorld *World, geSprite *Sprite);
 GENESISAPI geBoolean	geWorld_AddSprite       (geWorld *World, geSprite *Sprite, uint32 Flags, uint32 UserFlags);
 GENESISAPI geBoolean	geWorld_SetSpriteFlags  (geWorld *World, geSprite *Sprite, uint32 Flags);
+#endif
 //MRB END
 
 // World Bitmaps
@@ -462,6 +493,7 @@ GENESISAPI geBoolean	geWorld_SetLightAttributes(	geWorld *World,
 GENESISAPI geBoolean	geWorld_SetLTypeTable(geWorld *World, int32 LType, const char *Table);
 
 // added QuestOfDreams DSpotLight
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean	geWorld_SetSpotLightAttributes(	geWorld *World,
 										geLight		*Light, 
 										const		geVec3d *Pos, 
@@ -471,6 +503,7 @@ GENESISAPI geBoolean	geWorld_SetSpotLightAttributes(	geWorld *World,
 										const		geVec3d *Angles,
 										int		Style,
 										geBoolean	CastShadow);
+#endif
 // end change QuestOfDreams
 
 // World fog
@@ -485,10 +518,16 @@ GENESISAPI geBoolean geFog_SetAttributes(	geFog			*Fog,
 											geFloat			VolumeRadius);
 
 // World Classes/Entities
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geEntity *geWorld_AddEntity(geWorld *World, const char *ClassName, const char *EntityName, void *UserData);
+#endif
 GENESISAPI geEntity_EntitySet *geWorld_GetEntitySet(geWorld *World, const char *ClassName);
 GENESISAPI geEntity		*geEntity_EntitySetGetNextEntity(geEntity_EntitySet *EntitySet, geEntity *Entity);
 GENESISAPI void			*geEntity_GetUserData(geEntity *Entity);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI int			geEntity_GetUserDataSizeForClass(geWorld *World, const char *ClassName);
+GENESISAPI geBoolean	geWorld_GetActorFlags(geWorld *World, geActor *Actor, uint32 *Flags);
+#endif
 GENESISAPI void			geEntity_GetName(const geEntity *Entity, char *Buff, int MaxLen);
 
 // World collision
@@ -517,7 +556,9 @@ GENESISAPI geBoolean geWorld_Collision(	geWorld *World,				// World to collide w
 
 GENESISAPI geBoolean geWorld_GetContents(geWorld *World, const geVec3d *Pos, const geVec3d *Mins, const geVec3d *Maxs, uint32 Flags, uint32 UserFlags, GE_CollisionCB *CollisionCB, void *Context, GE_Contents *Contents);
 // changed texture name
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean geWorld_GetTextureName(geWorld *World, const geVec3d *Pos, const geVec3d *Mins, const geVec3d *Maxs, char *TexName);
+#endif
 // end change texture name
 
 // World Polys
@@ -553,7 +594,9 @@ GENESISAPI geBoolean GENESISCC geWorld_IsActorPotentiallyVisible(const geWorld *
 
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geWorld_IsSpritePotentiallyVisible(const geWorld *World, const geSprite *Sprite, const geCamera *Camera);
+#endif
 
 //================================================================================
 //	Camera Management functions
@@ -609,10 +652,15 @@ GENESISAPI void GENESISCC geCamera_TransformAndProjectLArray(const geCamera *Cam
 GENESISAPI geBoolean		GENESISCC geCamera_SetWorldSpaceXForm(geCamera *Camera, const geXForm3d *XForm);
 GENESISAPI geBoolean		GENESISCC geCamera_SetWorldSpaceVisXForm(geCamera *Camera, const geXForm3d *XForm);
 GENESISAPI const geXForm3d	*GENESISCC geCamera_GetWorldSpaceXForm( const geCamera *Camera);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI const geXForm3d * GENESISCC geCamera_GetWorldSpaceVisXForm( const geCamera *Camera);
+GENESISAPI geBoolean GENESISCC geCamera_ConvertWorldSpaceToCameraSpace(const geXForm3d *WXForm, geXForm3d *CXForm);
+#else
 GENESISAPI const geXForm3d * GENESISCC geCamera_GetCameraSpaceXForm( const geCamera *Camera);
 GENESISAPI const geXForm3d * GENESISCC geCamera_GetWorldSpaceVisXForm( const geCamera *Camera);
 GENESISAPI geBoolean GENESISCC geCamera_ConvertWorldSpaceToCameraSpace(const geXForm3d *WXForm, geXForm3d *CXForm);
 GENESISAPI const geVec3d *GENESISCC geCamera_GetPov(const geCamera *Camera);
+#endif
 
 
 
@@ -627,6 +675,9 @@ GENESISAPI geBoolean	GENESISCC geTClip_Push(void);
 GENESISAPI geBoolean	GENESISCC geTClip_Pop(void);
 
 GENESISAPI geBoolean	GENESISCC geTClip_SetTexture(const geBitmap * Bitmap);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI void		GENESISCC geTClip_Triangle(const GE_LVertex TriVertex[3], uint32 Flags);	// DRV_RENDER_*
+#else
 GENESISAPI void		GENESISCC geTClip_Triangle(const GE_LVertex TriVertex[3]);
 
 GENESISAPI void		GENESISCC geTClip_SetRenderFlags(uint32 newflags);	// LA
@@ -635,6 +686,7 @@ GENESISAPI void		GENESISCC geTClip_UnclippedTriangle(const GE_LVertex TriVertex[
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
 geBoolean GENESISCC geTClip_SetOverallAlpha ( const geFloat OverallAlpha );
+#endif
 
 //================================================================================
 // NetPlay Management functions
@@ -689,7 +741,8 @@ GENESISAPI geBoolean		GENESISCC geCSNetMgr_StopSession(geCSNetMgr *M);
 GENESISAPI geBoolean		GENESISCC geCSNetMgr_SendToServer(geCSNetMgr *M, geBoolean Guaranteed, uint8 *Data, int32 DataSize);
 GENESISAPI geBoolean		GENESISCC geCSNetMgr_SendToClient(geCSNetMgr *M, geCSNetMgr_NetID To, geBoolean Guaranteed, uint8 *Data, int32 DataSize);
 
-#include "xtra_g3d.h"
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
+#endif
 
 #ifdef __cplusplus
 }

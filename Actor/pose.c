@@ -399,7 +399,11 @@ static void GENESISCC gePose_UpdateRelativeToParent(gePose *P)
 			gePose_UpdateRelativeToParent(P->Parent);
 // Wismerhill Attach Fix RF064
 			if (gePose_TransformCompare(
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+						(P->Parent->RootJoint.Transform),&(P->ParentsLastTransform)) != GE_FALSE)
+#else
 						(P->Parent->RootJoint.Transform),&(P->ParentsLastTransform)) == GE_FALSE)
+#endif
 				{
 					P->Touched = GE_TRUE;
 					P->RootJoint.Touched = GE_TRUE;  // bubble touched down entire hierarchy
@@ -616,6 +620,7 @@ void GENESISCC gePose_SetJointAttachment(gePose *P,
 		J->AttachmentTransform = *AttachmentTransform;
 		J->UnscaledAttachmentTranslation = J->AttachmentTransform.Translation;
 		gePose_SetAttachmentRotationFlag(J);
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	}
 	P->Touched = GE_TRUE;
 }
@@ -649,6 +654,7 @@ void GENESISCC gePose_SetJointGlobalAttachment(gePose *P,
 		
 		
 		J->Touched = GE_TRUE;
+#endif
 	}
 	P->Touched = GE_TRUE;
 }

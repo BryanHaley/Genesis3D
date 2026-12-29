@@ -239,7 +239,7 @@ GENESISAPI geBoolean GENESISCC gePhysicsSystem_Destroy(gePhysicsSystem** ppPhyss
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // physics stuff follows
 
-static geFloat fmin(geFloat a, geFloat b)
+static geFloat Physics_Smaller(geFloat a, geFloat b)
 {
 	return a < b ? a : b;
 }

@@ -732,6 +732,45 @@ LPDIRECTDRAWSURFACE4 D3DCache_SlotGetSurface(D3DCache_Slot *Slot)
 uint32 Log2(uint32 P2)
 {
 	uint32		p = 0;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	int32		i = 0;
+
+	for (i = P2; i > 0; i>>=1)
+		p++;
+
+	return (p-1);
+}
+
+//=====================================================================================
+//	SnapToPower2
+//	Snaps a number to a power of 2
+//=====================================================================================
+int32 SnapToPower2(int32 Width)
+{
+#if 1
+	if (Width > 0 && Width <= 1) Width = 1;
+	else if (Width > 1 && Width <= 2) Width = 2;
+	else if (Width > 2 && Width <= 4) Width = 4;
+	else if (Width > 4 && Width <= 8) Width = 8;
+	else if (Width > 8 && Width <= 16) Width =16;
+	else if (Width > 16 && Width <= 32) Width = 32;
+	else if (Width > 32 && Width <= 64) Width = 64;
+	else if (Width > 64 && Width <= 128) Width = 128;
+	else if (Width > 128 && Width <= 256) Width = 256;
+	else
+		return -1;
+#else
+
+	if (Width > 1 && Width <= 8) Width = 8;
+	else if (Width > 8 && Width <= 16) Width =16;
+	else if (Width > 16 && Width <= 32) Width = 32;
+	else if (Width > 32 && Width <= 64) Width = 64;
+	else if (Width > 64 && Width <= 128) Width = 128;
+	else if (Width > 128 && Width <= 256) Width = 256;
+	else
+		return -1;
+#endif
+#else
 	int32		i = 0;
 	
 	for (i = P2; i > 0; i>>=1)
@@ -765,6 +804,7 @@ int32 SnapToPower2(int32 Width)
     else if (Width > 8192 && Width <= 16384) Width = 16384;
 	else 
 		return -1;
+#endif
 
 	return Width;
 }

@@ -181,6 +181,9 @@ gePixelFormat_ColorPutter	PutColor;
 
 /* 02/20/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Format = pInfo->Format;
+#else
     if ( pInfo->IsNormalMap ) return GE_TRUE;
 
 	Format = pInfo->Format;
@@ -195,6 +198,7 @@ gePixelFormat_ColorPutter	PutColor;
      case GE_PIXELFORMAT_24BIT_888_UVL:
 	  return GE_TRUE;
     }	
+#endif
 
 	ops = gePixelFormat_GetOperations(Format);
 	if ( ! ops )
@@ -618,6 +622,17 @@ uint32 c=0,gc=0,lgc=0;
 
 	Gamma_Lut[0] = 0;
 	Gamma_Lut_Inverse[0] = 0;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	// The darkest colours stay as they are
+	Gamma_Lut[1] = 1;
+	Gamma_Lut_Inverse[1] = 1;
+	Gamma_Lut[2] = 2;
+	Gamma_Lut_Inverse[2] = 2;
+	Gamma_Lut[3] = 3;
+	Gamma_Lut_Inverse[3] = 3;
+	Gamma_Lut[4] = 4;
+	Gamma_Lut_Inverse[4] = 4;
+#endif
 	Gamma_Lut[255] = 255;
 	Gamma_Lut_Inverse[255] = 255;
 

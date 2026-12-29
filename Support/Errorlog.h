@@ -24,7 +24,7 @@
 
 #include "basetype.h"
 
-#ifndef NDEBUG 
+#if !defined(NDEBUG) || defined(GENESIS_FDNY_MATCHING) 
 	#define ERRORLOG_FULL_REPORTING
 #endif
 
@@ -156,12 +156,14 @@ typedef enum
 	GE_ERR_BAD_BSP_FILE_CHUNK_SIZE,		// Chunk size does not match structure size of kind
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	ERR_SPRITE_ENOMEM,					// failure to create. (memory allocation failure)
 	ERR_SPRITE_INVALIDBITMAP,		// failure to use bitmap because bitmap was invalid
 //MRB END
 // changed QD Shadows
 	GE_ERR_BEGIN_SHADOWVOLUMES_FAILED,
 	GE_ERR_END_SHADOWVOLUMES_FAILED,
+#endif
 // end change
 } geErrorLog_ErrorIDEnumType;
 

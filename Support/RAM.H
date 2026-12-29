@@ -75,7 +75,11 @@ GENESISAPI void geRam_Free_(void *ptr);
 		// possible warning you get if you use the geRam_Free macro below, without
 		// using the xxx pointer again in the same block.  This is ugly.
  
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define geRam_Free(xxx) geRam_Free_(xxx) ,(xxx)=NULL
+#else
 #define geRam_Free(xxx) geRam_Free_(xxx) ,(xxx)=NULL, StupidUnusedPointer=(xxx)
+#endif
 
 /*
   Reallocate memory.  This function supports shrinking and expanding blocks,

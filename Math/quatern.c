@@ -333,6 +333,7 @@ void GENESISCC geQuaternion_FromMatrix(
 	geQuaternion_Assert( geQuaternion_IsUnit(Q) == GE_TRUE );
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 GENESISAPI void GENESISCC geQuaternion_ToMatrix(
 	const geQuaternion	*Q, 
 		  geXForm3d		*M)
@@ -340,9 +341,14 @@ GENESISAPI void GENESISCC geQuaternion_ToMatrix(
 	// portion of a xform
 {
 	geFloat X2,Y2,Z2;		//2*QX, 2*QY, 2*QZ
-	geFloat XX2,YY2,ZZ2;	//2*QX*QX, 2*QY*QY, 2*QZ*QZ
-	geFloat XY2,XZ2,XW2;	//2*QX*QY, 2*QX*QZ, 2*QX*QW
-	geFloat YZ2,YW2,ZW2;	// ...
+#ifdef GENESIS_FDNY_BEHAVIOR
+	double XX2,XY2,ZW2;		// The original did not round these
+#else
+	geFloat XX2,XY2,ZW2;
+#endif
+	geFloat YY2,ZZ2;		//2*QX*QX, 2*QY*QY, 2*QZ*QZ
+	geFloat XZ2,XW2;		//2*QX*QY, 2*QX*QZ, 2*QX*QW
+	geFloat YZ2,YW2;		// ...
 
 	assert( geQuaternion_IsValid(Q) != GE_FALSE );
 	assert( M != NULL );
@@ -381,6 +387,7 @@ GENESISAPI void GENESISCC geQuaternion_ToMatrix(
 	geQuaternion_Assert( geXForm3d_IsOrthonormal(M)==GE_TRUE );
 
 }
+#pragma float_control(pop)
 
 
 #define EPSILON (0.00001)

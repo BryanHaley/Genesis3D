@@ -70,11 +70,13 @@ typedef struct geBitmap_Info
 
 /* 02/20/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
     geBoolean IsNormalMap;
 
 /* 03/14/2004 Wendell Buckner 
     BUMPMAPPING - Have a informational variable which tells us what kind of bitmap this is */
     geBoolean IsHeightMap;
+#endif
 
 } geBitmap_Info;
 
@@ -331,6 +333,7 @@ GENESISAPI geBoolean		GENESISCC	geBitmap_Palette_GetEntry(const geBitmap_Palette
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geBitmap_UsesColorKey(const geBitmap * Bmp); 
 
 /*	03/15/2004 Wendell Buckner
@@ -371,6 +374,7 @@ GENESISAPI void GENESISCC geBitmap_AttachBumpmapToDriver( geBitmap *Bmp );
 GENESISAPI void GENESISCC geBitmap_DetachBumpmapFromDriver( geBitmap *Bmp );
 GENESISAPI geBitmap * GENESISCC geBitmap_GetBumpMapAlt ( geBitmap *BaseBmp );
 GENESISAPI void GENESISCC geBitmap_SetRenderFlags(const geBitmap *Bmp, uint32 *Flags);
+#endif
 
 /***********************************************************************************/
 

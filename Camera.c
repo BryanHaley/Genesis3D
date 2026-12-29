@@ -234,6 +234,52 @@ GENESISAPI void GENESISCC geCamera_SetAttributes(geCamera *Camera, geFloat Fov, 
 	Camera->Left    = (geFloat)Rect->Left;
 	Camera->Right   = (geFloat)Rect->Right;
 	Camera->Top     = (geFloat)Rect->Top;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Camera->Bottom  = (geFloat)Rect->Bottom;
+
+	Camera->XCenter = Camera->Left + ( Width  * 0.5f ) - 0.5f;
+	Camera->YCenter = Camera->Top  + ( Height * 0.5f ) - 0.5f;
+
+	{
+		geFloat Numerator = 2.0f * OneOverFov * Camera->Scale;
+		double Angle;
+		Angle =  atan(Numerator / Camera->XRatio);
+		Camera->CosViewAngleX = (geFloat)cos(Angle);
+		Camera->SinViewAngleX = (geFloat)sin(Angle);
+
+		Angle =  atan(Numerator / Camera->YRatio);
+		Camera->CosViewAngleY = (geFloat)cos(Angle);
+		Camera->SinViewAngleY = (geFloat)sin(Angle);
+	}
+}
+
+//========================================================================================
+//	geCamera_FillDriverInfo
+//	HACK!!!!
+//========================================================================================
+void geCamera_FillDriverInfo(geCamera *Camera)
+{
+	// this is for the software driver to cache out some stuff
+
+#pragma message ("Camera.c : remove _FillDriverInfo, and thereby GlobalInfo!" )
+extern GInfo GlobalInfo;
+	assert(Camera);
+
+	GlobalInfo.XScale		=-Camera->Scale;
+	GlobalInfo.YScale		=-Camera->Scale;
+	GlobalInfo.XScaleInv	=1.0f / GlobalInfo.XScale;
+	GlobalInfo.YScaleInv	=1.0f / GlobalInfo.YScale;
+	GlobalInfo.XCenter		=Camera->XCenter;
+	GlobalInfo.YCenter		=Camera->YCenter;
+
+	// Temp hack
+	GlobalInfo.CXForm		=Camera->XForm;
+	GlobalInfo.Pov			=Camera->Pov;
+	GlobalInfo.ZScale		=Camera->ZScale;
+
+	geXForm3d_Rotate(&Camera->XForm, &GlobalInfo.Pov, &GlobalInfo.CPov);
+}
+#else
 	Camera->Bottom  = (geFloat)Rect->Bottom;
 
 	Camera->XCenter = Camera->Left + ( Width  * 0.5f ) - 0.5f;
@@ -279,6 +325,7 @@ extern GInfo GlobalInfo;
 
 	geXForm3d_Rotate(&Camera->XForm, &GlobalInfo.Pov, &GlobalInfo.CPov);
 }
+#endif
 #endif
 
 //========================================================================================
@@ -650,7 +697,11 @@ GENESISAPI const geXForm3d * GENESISCC geCamera_GetWorldSpaceXForm( const geCame
 //========================================================================================
 //	geCamera_GetCameraSpaceXForm
 //========================================================================================
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+const geXForm3d * GENESISCC geCamera_GetCameraSpaceXForm( const geCamera *Camera)
+#else
 GENESISAPI const geXForm3d * GENESISCC geCamera_GetCameraSpaceXForm( const geCamera *Camera)
+#endif
 {
 	assert(Camera != NULL);
 	return &(Camera->XForm);

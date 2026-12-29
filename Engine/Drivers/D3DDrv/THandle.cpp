@@ -33,6 +33,9 @@
 #include "D3d_FX.h"
 
 #include "TPage.h"
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define USE_ONE_CACHE
+#endif
 
 //#define D3D_MANAGE_TEXTURES
 
@@ -728,7 +731,11 @@ geBoolean THandle_CheckCache(void)
 /* 11/25/2002 Wendell Buckner
     Raise texture limits to 16384 x 16384. 
 	int32				MaxTable1[9],  MaxTable2[9]; */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	int32				MaxTable1[9], MaxTable2[9];
+#else
     int32				MaxTable1[14], MaxTable2[14];
+#endif
 
 	if (!CacheNeedsUpdate)
 		return GE_TRUE;
@@ -749,12 +756,14 @@ geBoolean THandle_CheckCache(void)
 		MaxTable1[7] = 256;			//128x128
 		MaxTable1[8] = 256;			//256x256
 /* 11/25/2002 Wendell Buckner */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		MaxTable1[9]  = 64;			//  512x512
 		MaxTable1[10] = 64;			// 1024x1024
 		MaxTable1[11] = 64;			// 2048x2048
 		MaxTable1[12] = 64;			// 4096x4096
         MaxTable1[13] = 64;			// 8192x8192
         MaxTable1[14] = 64;			//16384x1638
+#endif
 #else
 	if (AppInfo.DeviceIdentifier.dwVendorId == 4634)		// 3dfx series have a limit on the number of texture handles
 	{
@@ -797,12 +806,14 @@ geBoolean THandle_CheckCache(void)
 		MaxTable1[7] = 128;			//128x128
 		MaxTable1[8] = 128;			//256x256
 /* 11/25/2002 Wendell Buckner */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		MaxTable1[9]  = 64;			//  512x512
 		MaxTable1[10] = 64;			// 1024x1024
 		MaxTable1[11] = 64;			// 2048x2048
 		MaxTable1[12] = 64;			// 4096x4096
         MaxTable1[13] = 64;			// 8192x8192
         MaxTable1[14] = 64;			//16384x16384
+#endif
 
 		MaxTable2[0] = 128;			//  1x1
 		MaxTable2[1] = 128;			//  2x2
@@ -814,12 +825,14 @@ geBoolean THandle_CheckCache(void)
 		MaxTable2[7] = 256;			//128x128
 		MaxTable2[8] = 256;			//256x256
 /* 11/25/2002 Wendell Buckner */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		MaxTable2[9]  = 64;			//  512x512
 		MaxTable2[10] = 64;			// 1024x1024
 		MaxTable2[11] = 64;			// 2048x2048
 		MaxTable2[12] = 64;			// 4096x4096
         MaxTable2[13] = 64;			// 8192x8192
         MaxTable2[14] = 64;			//16384x16384
+#endif
 	}
 #endif
 

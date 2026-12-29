@@ -115,6 +115,7 @@ int32 GENESISCC Plane_FindLeaf(const geWorld *World, int32 Node, const geVec3d *
 //	Plane_PlaneDistanceFast
 //	Fast axial aligned plane distance
 //=====================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)	// FDNY has it in Plane.h
 geFloat GENESISCC Plane_PlaneDistanceFast(const GFX_Plane *Plane, const geVec3d *Point)
 {
 	geFloat	Dist, PDist;
@@ -143,6 +144,7 @@ geFloat GENESISCC Plane_PlaneDistanceFast(const GFX_Plane *Plane, const geVec3d 
 
 	return Dist;
 }
+#endif
 
 //=====================================================================================
 //	Plane_PlaneDistance

@@ -50,8 +50,12 @@ GENESISAPI void GENESISCC geCamera_GetClippingRect(const geCamera *Camera, geRec
 void GENESISCC geCamera_GetWidthHeight(const geCamera *Camera,geFloat *Width,geFloat *Height);
 geFloat GENESISCC geCamera_GetScale(const geCamera *Camera);
 GENESISAPI void GENESISCC geCamera_SetAttributes(geCamera *Camera, geFloat Fov, const geRect *Rect);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+void geCamera_FillDriverInfo(geCamera *Camera);
+#else
 #ifdef GLOBALINFO
 void geCamera_FillDriverInfo(geCamera *Camera);
+#endif
 #endif
 GENESISAPI void GENESISCC geCamera_ScreenPointToWorld (	const geCamera	*Camera,
 														int32			 ScreenX,
@@ -90,10 +94,17 @@ GENESISAPI void GENESISCC geCamera_TransformAndProjectL(const geCamera *Camera,
 GENESISAPI geBoolean GENESISCC geCamera_SetWorldSpaceXForm(geCamera *Camera, const geXForm3d *XForm);
 GENESISAPI geBoolean GENESISCC geCamera_SetWorldSpaceVisXForm(geCamera *Camera, const geXForm3d *XForm);
 GENESISAPI const geXForm3d * GENESISCC geCamera_GetWorldSpaceXForm( const geCamera *Camera);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+const geXForm3d * GENESISCC geCamera_GetCameraSpaceXForm( const geCamera *Camera);
+GENESISAPI const geXForm3d * GENESISCC geCamera_GetCameraSpaceVisXForm( const geCamera *Camera);
+GENESISAPI const geXForm3d * GENESISCC geCamera_GetWorldSpaceVisXForm( const geCamera *Camera);
+const geVec3d *GENESISCC geCamera_GetPov(const geCamera *Camera);
+#else
 GENESISAPI const geXForm3d * GENESISCC geCamera_GetCameraSpaceXForm( const geCamera *Camera);
 GENESISAPI const geXForm3d * GENESISCC geCamera_GetCameraSpaceVisXForm( const geCamera *Camera);
 GENESISAPI const geXForm3d * GENESISCC geCamera_GetWorldSpaceVisXForm( const geCamera *Camera);
 GENESISAPI const geVec3d *GENESISCC geCamera_GetPov(const geCamera *Camera);
+#endif
 const geVec3d *GENESISCC geCamera_GetVisPov(const geCamera *Camera);
 GENESISAPI geBoolean GENESISCC geCamera_ConvertWorldSpaceToCameraSpace(const geXForm3d *WXForm, geXForm3d *CXForm);
 

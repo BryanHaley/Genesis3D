@@ -28,8 +28,23 @@
 #include "Surface.h"
 
 #include "Vec3d.h"
+#include "System.h"
 
 //#define RIGHT_HANDED
+
+//	Each clip can add a corner. FDNY gives up on a polygon that gets too many
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	#define MAX_FRUSTUM_VERTS	128
+	#define FRUSTUM_COUNTER		int32 VertCount;
+	#define RESET_COUNTER		VertCount = 1;
+	#define COUNT_VERT(Out)		if (++VertCount >= MAX_FRUSTUM_VERTS) { *(Out) = 0; return GE_FALSE; }
+	#define COUNT_VERT_LOG(Out)	if (++VertCount >= MAX_FRUSTUM_VERTS) { *(Out) = 0; AppLog(0, "Exceeded MAX_FRUSTUM_VERTS"); return GE_FALSE; }
+#else
+	#define FRUSTUM_COUNTER
+	#define RESET_COUNTER
+	#define COUNT_VERT(Out)
+	#define COUNT_VERT_LOG(Out)
+#endif
 
 //=====================================================================================
 //	Local Static Function prototypes
@@ -49,7 +64,9 @@ void Frustum_SetFromCamera(Frustum_Info *Info, geCamera *Camera)
     geVec3d		Normal;
 	int32		i;
 // changed QD Clipping
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geFloat		ZScale; 
+#endif
 
     geCamera_GetViewAngleXSinCos(Camera,&s,&c);
 
@@ -112,12 +129,16 @@ void Frustum_SetFromCamera(Frustum_Info *Info, geCamera *Camera)
 		Info->NumPlanes = 5;
 	}
 /**/
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Info->NumPlanes = 4;
+#else
 	Normal.X = 0.0f;
 	Normal.Y = 0.0f;
 	Normal.Z = -1.0f;
 	Info->Planes[4].Normal = Normal;
 
 	Info->NumPlanes = 5;
+#endif
 
 	// Clear all distances
 	for (i=0; i<Info->NumPlanes; i++)
@@ -126,25 +147,41 @@ void Frustum_SetFromCamera(Frustum_Info *Info, geCamera *Camera)
 		Info->Planes[i].Type = PLANE_ANY;
 	}
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	ZScale = geCamera_GetZScale(Camera);
 	Info->Planes[4].Dist = (2.0f/ZScale);
+#endif
 
     // Check to see if we need to use a far clip plane
 	geCamera_GetFarClipPlane(Camera, &ZFarEnable, &ZFar);
 
 	if(ZFarEnable)
 	{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		geFloat		ZScale;
+
+		ZScale = geCamera_GetZScale(Camera);
+#endif
 		// Far clip plane
 		Normal.X = 0.0f;
 		Normal.Y = 0.0f;
 		Normal.Z = 1.0f;
 		geVec3d_Normalize(&Normal);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Info->Planes[4].Normal = Normal;
+
+		Info->Planes[4].Dist = -(ZFar/ZScale);
+		Info->Planes[4].Type = PLANE_ANY;
+
+		Info->NumPlanes = 5;
+#else
 		Info->Planes[5].Normal = Normal;
 
 		Info->Planes[5].Dist = -(ZFar/ZScale);
 		Info->Planes[5].Type = PLANE_ANY;
 
 		Info->NumPlanes = 6;
+#endif
 	}
 
 // end change
@@ -173,7 +210,9 @@ geBoolean Frustum_SetFromPoly(Frustum_Info *Info, geVec3d *Verts, int32 NumVerts
 
 	for (i=0; i< NumVerts; i++)
 	{
-		NextVert = ((i+1) < NumVerts) ? (i+1) : 0;
+		NextVert = i+1;
+		if (NextVert >= NumVerts)
+			NextVert = 0;
 
 		pVert1 = &Verts[i];
 		pVert2 = &Verts[NextVert];
@@ -375,7 +414,16 @@ geBoolean gePlane_ClipVertsFanned(	const geVec3d *In, int32 NumIn,
 	int32		CurIn, NextIn, FirstIn;
 	geFloat		CurDist, FirstDist, PlaneDist, NextDist;
 
+	FRUSTUM_COUNTER
+
 	assert(NumIn < MAX_VERT);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (NumIn >= MAX_VERT)
+	{
+		*NumOut = 0;
+		return GE_FALSE;
+	}
+#endif
 	
 	PlaneDist = Plane->Dist;
 
@@ -386,7 +434,11 @@ geBoolean gePlane_ClipVertsFanned(	const geVec3d *In, int32 NumIn,
 	// First, get all the dist of the verts from the plane
 	for (i=0; i< NumIn; i++, pIn++)
 	{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Dist[i] = geVec3d_DotProduct(pIn, &Plane->Normal) - PlaneDist;
+#else
 		Dist[i] = geVec3d_DotProduct(&Plane->Normal, pIn) - PlaneDist;
+#endif
 
 		if (Dist[i] >= 0.0f)
 			Count[0]++;			// Front side
@@ -414,6 +466,8 @@ geBoolean gePlane_ClipVertsFanned(	const geVec3d *In, int32 NumIn,
 	pFirst = pIn = (geVec3d*)In;
 	pOut = Out;
 
+	RESET_COUNTER
+
 	// The poly needs to be clipped...
 	for (i=0; i< NumIn; i++, pIn++)
 	{
@@ -422,7 +476,10 @@ geBoolean gePlane_ClipVertsFanned(	const geVec3d *In, int32 NumIn,
 		NextVert = ((i+1)<NumIn) ? (i+1): 0;
 
 		if (CurIn)
+		{
+			COUNT_VERT(NumOut)
 			*pOut++ = *pIn;
+		}
 
 		pNext = (geVec3d*)&In[NextVert];
 
@@ -434,6 +491,7 @@ geBoolean gePlane_ClipVertsFanned(	const geVec3d *In, int32 NumIn,
 		{
 			geFloat	Scale;
 
+			COUNT_VERT(NumOut)
 			Scale = (PlaneDist - CurDist) / (NextDist - CurDist);
 
             pOut->X = pIn->X + (pNext->X - pIn->X) * Scale;
@@ -450,6 +508,7 @@ geBoolean gePlane_ClipVertsFanned(	const geVec3d *In, int32 NumIn,
 			{
 				geFloat	Scale;
 
+				COUNT_VERT(NumOut)
 				Scale = (Plane->Dist - FirstDist) / (NextDist - FirstDist);
 
 				pOut->X = pFirst->X + (pNext->X - pFirst->X) * Scale;
@@ -487,7 +546,16 @@ geBoolean gePlane_ClipVertsFannedUVRGB(	const geVec3d *In, const Surf_TexVert *T
 	geFloat			CurDist, FirstDist, PlaneDist, NextDist;
 	int32			Temp;
 
+	FRUSTUM_COUNTER
+
 	assert(NumIn < MAX_VERT);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (NumIn >= MAX_VERT)
+	{
+		*NumOut = 0;
+		return GE_FALSE;
+	}
+#endif
 	
 	PlaneDist = Plane->Dist;
 
@@ -511,7 +579,12 @@ geBoolean gePlane_ClipVertsFannedUVRGB(	const geVec3d *In, const Surf_TexVert *T
 	}
 
 	if (!Count[0])				// Nothing on the front
+	{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		*NumOut = 0;
+#endif
 		return GE_FALSE;		
+	}
 	else if (!Count[1])			// Nothing on the back
 	{
 		// Poly was totally in the ViewFrustum so...
@@ -536,6 +609,8 @@ geBoolean gePlane_ClipVertsFannedUVRGB(	const geVec3d *In, const Surf_TexVert *T
 
 	Temp = 0;
 
+	RESET_COUNTER
+
 	// The poly needs to be clipped...
 	for (i=FirstVert; i< FirstVert+NumIn; i++, Temp++)
 	{
@@ -551,6 +626,7 @@ geBoolean gePlane_ClipVertsFannedUVRGB(	const geVec3d *In, const Surf_TexVert *T
 
 		if (CurIn)
 		{
+			COUNT_VERT(NumOut)
 			*pOut++ = *pIn;
 			*pTOut++ = *pTIn;
 		}
@@ -566,6 +642,7 @@ geBoolean gePlane_ClipVertsFannedUVRGB(	const geVec3d *In, const Surf_TexVert *T
 		{
 			geFloat	Scale;
 
+			COUNT_VERT(NumOut)
 			Scale = (PlaneDist - CurDist) / (NextDist - CurDist);
 
             pOut->X = pIn->X + (pNext->X - pIn->X) * Scale;
@@ -590,6 +667,7 @@ geBoolean gePlane_ClipVertsFannedUVRGB(	const geVec3d *In, const Surf_TexVert *T
 			{
 				geFloat	Scale;
 
+				COUNT_VERT(NumOut)
 				Scale = (PlaneDist - FirstDist) / (NextDist - FirstDist);
 
 				pOut->X = pFirst->X + (pNext->X - pFirst->X) * Scale;
@@ -629,6 +707,7 @@ geBoolean Frustum_ClipToPlane(	GFX_Plane *pPlane,
     geFloat	CurDot, NextDot, Scale;
     geVec3d	*pInVert, *pOutVert, *pNext;
 	geVec3d	*pNormal;
+	FRUSTUM_COUNTER
 
     pNormal = &pPlane->Normal;
 	pInVert = pIn;
@@ -636,6 +715,8 @@ geBoolean Frustum_ClipToPlane(	GFX_Plane *pPlane,
 
 	CurDot = (pInVert->X * pNormal->X) + (pInVert->Y * pNormal->Y) + (pInVert->Z * pNormal->Z);
     CurIn = (CurDot >= pPlane->Dist);
+
+	RESET_COUNTER
 
     for (i=0 ; i<NumVerts ; i++)
     {
@@ -645,7 +726,10 @@ geBoolean Frustum_ClipToPlane(	GFX_Plane *pPlane,
 
         // Keep the current vertex if it's inside the plane
         if (CurIn) 
+		{
+			COUNT_VERT(OutVerts)
             *pOutVert++ = *pInVert;
+		}
 
 		pNext = &pIn[NextVert];
 		
@@ -656,6 +740,7 @@ geBoolean Frustum_ClipToPlane(	GFX_Plane *pPlane,
         // inside the plane and the other is outside
         if (CurIn != NextIn)
         {
+			COUNT_VERT(OutVerts)
 			Scale = (pPlane->Dist - CurDot) / (NextDot - CurDot);
 
             pOutVert->X = pInVert->X + (pNext->X - pInVert->X) * Scale;
@@ -673,7 +758,11 @@ geBoolean Frustum_ClipToPlane(	GFX_Plane *pPlane,
     *OutVerts = pOutVert - pOut;
 
     if (*OutVerts < 3)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		*OutVerts = 0;
+#else
         return GE_FALSE;
+#endif
 
     return GE_TRUE;
 }
@@ -692,6 +781,7 @@ geBoolean Frustum_ClipToPlaneUV(	GFX_Plane *pPlane,
     geVec3d		*pInVert, *pOutVert, *pNext;
     Surf_TexVert *pTInVert, *pTOutVert, *pTNext;
 	geVec3d		*pNormal;
+	FRUSTUM_COUNTER
 
     pNormal = &pPlane->Normal;
 	pInVert = pIn;
@@ -702,6 +792,8 @@ geBoolean Frustum_ClipToPlaneUV(	GFX_Plane *pPlane,
 	CurDot = (pInVert->X * pNormal->X) + (pInVert->Y * pNormal->Y) + (pInVert->Z * pNormal->Z);
     CurIn = (CurDot >= pPlane->Dist);
 
+	RESET_COUNTER
+
     for (i=0 ; i<NumVerts ; i++)
     {
         NextVert = (i + 1);
@@ -711,6 +803,7 @@ geBoolean Frustum_ClipToPlaneUV(	GFX_Plane *pPlane,
         // Keep the current vertex if it's inside the plane
         if (CurIn) 
 		{
+			COUNT_VERT_LOG(OutVerts)
             *pOutVert++ = *pInVert;
             // VTune reports this entire copy of this structure is taking alot of time (JP)
 			//*pTOutVert++ = *pTInVert;
@@ -729,6 +822,7 @@ geBoolean Frustum_ClipToPlaneUV(	GFX_Plane *pPlane,
         // inside the plane and the other is outside
         if (CurIn != NextIn)
         {
+			COUNT_VERT_LOG(OutVerts)
 			Scale = (pPlane->Dist - CurDot) / (NextDot - CurDot);
 
             pOutVert->X = pInVert->X + (pNext->X - pInVert->X) * Scale;
@@ -751,7 +845,11 @@ geBoolean Frustum_ClipToPlaneUV(	GFX_Plane *pPlane,
     *OutVerts = pOutVert - pOut;
 
     if (*OutVerts < 3)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		*OutVerts = 0;
+#else
         return GE_FALSE;
+#endif
 
     return GE_TRUE;
 }
@@ -770,6 +868,7 @@ geBoolean Frustum_ClipToPlaneUVRGB(GFX_Plane *pPlane,
     geVec3d		*pInVert, *pOutVert, *pNext;
     Surf_TexVert *pTInVert, *pTOutVert, *pTNext;
 	geVec3d		*pNormal;
+	FRUSTUM_COUNTER
 
     pNormal = &pPlane->Normal;
 	pInVert = pIn;
@@ -780,6 +879,8 @@ geBoolean Frustum_ClipToPlaneUVRGB(GFX_Plane *pPlane,
 	CurDot = (pInVert->X * pNormal->X) + (pInVert->Y * pNormal->Y) + (pInVert->Z * pNormal->Z);
     CurIn = (CurDot >= pPlane->Dist);
 
+	RESET_COUNTER
+
     for (i=0 ; i<NumVerts ; i++)
     {
         NextVert = (i + 1);
@@ -789,6 +890,7 @@ geBoolean Frustum_ClipToPlaneUVRGB(GFX_Plane *pPlane,
         // Keep the current vertex if it's inside the plane
         if (CurIn) 
 		{
+			COUNT_VERT(OutVerts)
             *pOutVert++ = *pInVert;
             *pTOutVert++ = *pTInVert;
 		}
@@ -803,8 +905,21 @@ geBoolean Frustum_ClipToPlaneUVRGB(GFX_Plane *pPlane,
         // inside the plane and the other is outside
         if (CurIn != NextIn)
         {
+			COUNT_VERT(OutVerts)
 			Scale = (pPlane->Dist - CurDot) / (NextDot - CurDot);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+            pOutVert->X = pInVert->X * (1.0f - Scale) + pNext->X * Scale;
+            pOutVert->Y = pInVert->Y * (1.0f - Scale) + pNext->Y * Scale;
+            pOutVert->Z = pInVert->Z * (1.0f - Scale) + pNext->Z * Scale;
+
+            pTOutVert->u = pTInVert->u * (1.0f - Scale) + pTNext->u * Scale;
+            pTOutVert->v = pTInVert->v * (1.0f - Scale) + pTNext->v * Scale;
+
+            pTOutVert->r = pTInVert->r * (1.0f - Scale) + pTNext->r * Scale;
+            pTOutVert->g = pTInVert->g * (1.0f - Scale) + pTNext->g * Scale;
+            pTOutVert->b = pTInVert->b * (1.0f - Scale) + pTNext->b * Scale;
+#else
             pOutVert->X = pInVert->X + (pNext->X - pInVert->X) * Scale;
             pOutVert->Y = pInVert->Y + (pNext->Y - pInVert->Y) * Scale;
             pOutVert->Z = pInVert->Z + (pNext->Z - pInVert->Z) * Scale;
@@ -815,6 +930,7 @@ geBoolean Frustum_ClipToPlaneUVRGB(GFX_Plane *pPlane,
             pTOutVert->r = pTInVert->r + (pTNext->r - pTInVert->r) * Scale;
             pTOutVert->g = pTInVert->g + (pTNext->g - pTInVert->g) * Scale;
             pTOutVert->b = pTInVert->b + (pTNext->b - pTInVert->b) * Scale;
+#endif
 
             pOutVert++;
             pTOutVert++;
@@ -829,7 +945,11 @@ geBoolean Frustum_ClipToPlaneUVRGB(GFX_Plane *pPlane,
     *OutVerts = pOutVert - pOut;
 
     if (*OutVerts < 3)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		*OutVerts = 0;
+#else
         return GE_FALSE;
+#endif
 
     return GE_TRUE;
 }
@@ -848,6 +968,7 @@ geBoolean Frustum_ClipToPlaneUVRGBA(GFX_Plane *pPlane,
     geVec3d		*pInVert, *pOutVert, *pNext;
     Surf_TexVert *pTInVert, *pTOutVert, *pTNext;
 	geVec3d		*pNormal;
+	FRUSTUM_COUNTER
 
     pNormal = &pPlane->Normal;
 	pInVert = pIn;
@@ -858,6 +979,8 @@ geBoolean Frustum_ClipToPlaneUVRGBA(GFX_Plane *pPlane,
 	CurDot = (pInVert->X * pNormal->X) + (pInVert->Y * pNormal->Y) + (pInVert->Z * pNormal->Z);
     CurIn = (CurDot >= pPlane->Dist);
 
+	RESET_COUNTER
+
     for (i=0 ; i<NumVerts ; i++)
     {
         NextVert = (i + 1);
@@ -867,6 +990,7 @@ geBoolean Frustum_ClipToPlaneUVRGBA(GFX_Plane *pPlane,
         // Keep the current vertex if it's inside the plane
         if (CurIn) 
 		{
+			COUNT_VERT(OutVerts)
             *pOutVert++ = *pInVert;
             *pTOutVert++ = *pTInVert;
 		}
@@ -881,6 +1005,7 @@ geBoolean Frustum_ClipToPlaneUVRGBA(GFX_Plane *pPlane,
         // inside the plane and the other is outside
         if (CurIn != NextIn)
         {
+			COUNT_VERT(OutVerts)
 			Scale = (pPlane->Dist - CurDot) / (NextDot - CurDot);
 
             pOutVert->X = pInVert->X + (pNext->X - pInVert->X) * Scale;
@@ -908,7 +1033,11 @@ geBoolean Frustum_ClipToPlaneUVRGBA(GFX_Plane *pPlane,
     *OutVerts = pOutVert - pOut;
 
     if (*OutVerts < 3)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		*OutVerts = 0;
+#else
         return GE_FALSE;
+#endif
 
     return GE_TRUE;
 }
@@ -927,6 +1056,7 @@ geBoolean Frustum_ClipToPlaneRGB(	GFX_Plane *pPlane,
     geVec3d		*pInVert, *pOutVert, *pNext;
     Surf_TexVert *pTInVert, *pTOutVert, *pTNext;
 	geVec3d		*pNormal;
+	FRUSTUM_COUNTER
 
     pNormal = &pPlane->Normal;
 	pInVert = pIn;
@@ -937,6 +1067,8 @@ geBoolean Frustum_ClipToPlaneRGB(	GFX_Plane *pPlane,
 	CurDot = (pInVert->X * pNormal->X) + (pInVert->Y * pNormal->Y) + (pInVert->Z * pNormal->Z);
     CurIn = (CurDot >= pPlane->Dist);
 
+	RESET_COUNTER
+
     for (i=0 ; i<NumVerts ; i++)
     {
         NextVert = (i + 1);
@@ -946,6 +1078,7 @@ geBoolean Frustum_ClipToPlaneRGB(	GFX_Plane *pPlane,
         // Keep the current vertex if it's inside the plane
         if (CurIn) 
 		{
+			COUNT_VERT(OutVerts)
             *pOutVert++ = *pInVert;
             *pTOutVert++ = *pTInVert;
 		}
@@ -960,6 +1093,7 @@ geBoolean Frustum_ClipToPlaneRGB(	GFX_Plane *pPlane,
         // inside the plane and the other is outside
         if (CurIn != NextIn)
         {
+			COUNT_VERT(OutVerts)
 			Scale = (pPlane->Dist - CurDot) / (NextDot - CurDot);
 
             pOutVert->X = pInVert->X + (pNext->X - pInVert->X) * Scale;
@@ -983,10 +1117,33 @@ geBoolean Frustum_ClipToPlaneRGB(	GFX_Plane *pPlane,
     *OutVerts = pOutVert - pOut;
 
     if (*OutVerts < 3)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		*OutVerts = 0;
+#else
         return GE_FALSE;
+#endif
 
     return GE_TRUE;
 }
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//================================================================================
+//	Frustum_NeedsClip
+//	Says whether any of the points are behind a plane
+//================================================================================
+geBoolean Frustum_NeedsClip(const GFX_Plane *Plane, const geVec3d *Verts, int32 NumVerts)
+{
+	int32	i;
+
+	for (i=0; i<NumVerts; i++)
+	{
+		if (!(Verts[i].X*Plane->Normal.X + Verts[i].Y*Plane->Normal.Y + Verts[i].Z*Plane->Normal.Z >= Plane->Dist))
+			return GE_TRUE;
+	}
+
+	return GE_FALSE;
+}
+#endif
 
 //================================================================================
 //	Frustum_Project
@@ -1159,7 +1316,11 @@ geBoolean Frustum_PointInFrustum(const Frustum_Info *Fi, const geVec3d *Point, g
 geBoolean Frustum_ClipAllPlanesL(const Frustum_Info * Fi,uint32 ClipFlags,GE_LVertex *Verts, int32 *pNumVerts)
 {
 uint32 mask;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GE_LVertex WorkVerts[MAX_FRUSTUM_VERTS];
+#else
 GE_LVertex WorkVerts[32];
+#endif
 GE_LVertex *p1,*p2,*p3;
 GFX_Plane * FPlane;
 
@@ -1173,11 +1334,15 @@ GFX_Plane * FPlane;
 		if ( ! (ClipFlags & mask) )
 			continue;
 
-		if (!Frustum_ClipToPlaneL(FPlane, p1,p2, *pNumVerts,pNumVerts) )
+		if (!Frustum_ClipToPlaneL(FPlane, p1,p2, *pNumVerts,pNumVerts) || (*pNumVerts) < 3 || (*pNumVerts) > 30 )
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		{
+			*pNumVerts = 0;
 			return GE_FALSE;
-
-		if ( (*pNumVerts) < 3 || (*pNumVerts) > 30 )
+		}
+#else
 			return GE_FALSE;
+#endif
 
 		p3 = p1;
 		p1 = p2;
@@ -1203,6 +1368,7 @@ geBoolean Frustum_ClipToPlaneL(GFX_Plane *pPlane,
     geFloat		CurDot, NextDot, Scale;
     GE_LVertex	*pInVert, *pOutVert, *pNext;
 	geVec3d		*pNormal;
+	FRUSTUM_COUNTER
 
     pNormal = &pPlane->Normal;
 	pInVert = pIn;
@@ -1210,6 +1376,8 @@ geBoolean Frustum_ClipToPlaneL(GFX_Plane *pPlane,
 
 	CurDot = (pInVert->X * pNormal->X) + (pInVert->Y * pNormal->Y) + (pInVert->Z * pNormal->Z);
     CurIn = (CurDot >= pPlane->Dist);
+
+	RESET_COUNTER
 
     for (i=0 ; i<NumVerts ; i++)
     {
@@ -1220,6 +1388,7 @@ geBoolean Frustum_ClipToPlaneL(GFX_Plane *pPlane,
         // Keep the current vertex if it's inside the plane
         if (CurIn) 
 		{
+			COUNT_VERT(NumOutVerts)
             *pOutVert++ = *pInVert;
 		}
 
@@ -1232,6 +1401,7 @@ geBoolean Frustum_ClipToPlaneL(GFX_Plane *pPlane,
         // inside the plane and the other is outside
         if (CurIn != NextIn)
         {
+			COUNT_VERT(NumOutVerts)
 			Scale = (pPlane->Dist - CurDot) / (NextDot - CurDot);
 
             pOutVert->X = pInVert->X + (pNext->X - pInVert->X) * Scale;
@@ -1257,7 +1427,11 @@ geBoolean Frustum_ClipToPlaneL(GFX_Plane *pPlane,
     *NumOutVerts = ((uint32)pOutVert - (uint32)pOut)/sizeof(*pOut);
 
     if ( *NumOutVerts < 3)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		*NumOutVerts = 0;
+#else
         return GE_FALSE;
+#endif
 
 return GE_TRUE;
 }

@@ -834,6 +834,7 @@ void	Put_32abgr(uint8 **ppData,int  R,int  G,int  B,int  A)
 
 //********************************************************************
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 uint32	Compose_16uv   (int U,int V,int L,int A)
 {
 	return	(V<<8) + (U);
@@ -872,6 +873,7 @@ void	Decompose_24uvl (uint32 Pixel, int *U,int *V,int *L,int *A)
 	*L = (Pixel >> 16) & 0xFF;
 	*A = 0;
 }
+#endif
 
 //*********************************************************************
 
@@ -913,9 +915,11 @@ static const gePixelFormat_Operations gePixelFormat_Operations_Array_Def[] =
 
 /* 05/27/2003 Wendell Buckner
     BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	{0x00000000,0x00000000,0x00000000,0x00000000,	0 , 0, 0, 0,	0,0,0,0,2,0,"16 bit UV",	 Compose_16uv, Decompose_16uv,	0,	0,	GetPixel_16bit,PutPixel_16bit},
 	{0x00000000,0x00000000,0x00000000,0x00000000,	0 , 0, 0, 0,	0,0,0,0,2,0,"16 bit UVL",	Compose_16uvl,Decompose_16uvl,	0,	0,	GetPixel_16bit,PutPixel_16bit},
 	{0x00000000,0x00000000,0x00000000,0x00000000,	0 , 0, 0, 0,	0,0,0,0,3,0,"24 bit UVL",	Compose_24uvl,Decompose_24uvl,	0,	0,	GetPixel_24bit,PutPixel_24bit},
+#endif
 
 	{0,0,0,0,			0,0,0,0,	0,0,0,0,	0 ,0,	"invalid"}
 };

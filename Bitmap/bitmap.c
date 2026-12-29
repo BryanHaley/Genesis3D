@@ -173,6 +173,7 @@ void geBitmap_Stop(void)
 
 /*	03/15/2004 Wendell Buckner
     SPHEREMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geBitmap_IsSphereMapName(const char *BmpName)
 {
  long c = memcmp(BmpName,"SM0_",3);
@@ -785,6 +786,7 @@ GENESISAPI void GENESISCC geBitmap_SetRenderFlags(const geBitmap *Bmp, uint32 *F
 		*Flags |= DRV_RENDER_BUMPMAP;	
 	}
 }
+#endif
 
 //*****************************************************************************************
 
@@ -858,6 +860,7 @@ geBitmap * Bmp;
 	{
 		geErrorLog_AddString(-1,"Genesis3D 1.0 does not support Wavelet Images",NULL);
 		return NULL;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	}
 
 /* 05/28/2003 Wendell Buckner
@@ -871,6 +874,7 @@ geBitmap * Bmp;
 	  Bmp->DriverGamma = Bmp->DriverGammaLast = 0.0f;
 	  Bmp->DriverGammaSet = GE_TRUE;
 	 }
+#endif
     }	
 
 return Bmp;
@@ -1771,6 +1775,7 @@ static geBoolean EnumPFCB(geRDriver_PixelFormat *pFormat,void *Context)
     BUMPMAPPING */
 //*****************************************************************************************
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI void GENESISCC geBitmap_GetBumpMapPixelFormats( gePixelFormat *DriverFormatsPtr, gePixelFormat *BumpMapPixelFormats, int *BumpMapPixelFormatCount)
 {
 	static gePixelFormat DriverFormats[MAX_DRIVER_FORMATS];
@@ -2024,6 +2029,7 @@ GENESISAPI void GENESISCC geBitmap_DetachBumpmapFromDriver( geBitmap *Bmp )
 		Bmp->Driver->THandle_UnCombine(&DriverHandle[0],BmpCount);
 	} while(GE_FALSE);
 }
+#endif
 
 //*****************************************************************************************
 
@@ -2183,16 +2189,20 @@ geBoolean geBitmap_ChooseDriverFormat(
 		 assert(DriverPalFormat);
 		 if ( gePixelFormat_HasGoodAlpha(DriverPalFormat->PixelFormat) )
 			 FoundAlpha = GE_TRUE;*/
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	     if( ( pf->PixelFormat == GE_PIXELFORMAT_16BIT_88_UV) || (pf->PixelFormat == GE_PIXELFORMAT_16BIT_556_UVL) || (pf->PixelFormat == GE_PIXELFORMAT_24BIT_888_UVL) )
  		  DriverPalFormat = DriverPalFormat;
          else 
 		 {
+#endif
             // if Pixelformat is 8BIT_PAL , look at the palette's format to see if it
 			//		had alpha!
 			assert(DriverPalFormat);
 			if ( gePixelFormat_HasGoodAlpha(DriverPalFormat->PixelFormat) )
 				FoundAlpha = GE_TRUE;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
          }
+#endif
 
 		}
 
@@ -2529,6 +2539,9 @@ geBoolean	BITMAP_GENESIS_INTERNAL geBitmap_AttachToDriver(geBitmap *Bmp,
 {
 /* 02/17/2004 Wendell Buckner 
     BUMPMAPPING */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	assert( geBitmap_IsValid(Bmp) );
+#else
 	geBoolean IsBumpMapDot3 = GE_FALSE;
 
 /* 05/19/2003 Wendell Buckner 
@@ -2584,6 +2597,7 @@ geBoolean	BITMAP_GENESIS_INTERNAL geBitmap_AttachToDriver(geBitmap *Bmp,
 	{
 		IsBumpMap = GE_TRUE;
 	}
+#endif
 
 	if ( Bmp->LockOwner || Bmp->DataOwner || Bmp->LockCount )
 	{
@@ -2685,6 +2699,7 @@ geBoolean	BITMAP_GENESIS_INTERNAL geBitmap_AttachToDriver(geBitmap *Bmp,
 
 /* 02/17/2004 Wendell Buckner 
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	if(IsBumpMapDot3)
 	{
 	 Bmp->DriverFlags |= RDRIVER_PF_COMBINE_DOT3BUMPMAP;
@@ -2696,6 +2711,7 @@ geBoolean	BITMAP_GENESIS_INTERNAL geBitmap_AttachToDriver(geBitmap *Bmp,
 	{
 	 Bmp->DriverFlags |= RDRIVER_PF_COMBINE_BUMPMAP;
 	}
+#endif
 
 	return GE_TRUE;
 }
@@ -2738,6 +2754,9 @@ geBoolean BITMAP_GENESIS_INTERNAL geBitmap_SetDriverFlags(geBitmap *Bmp,uint32 F
 /* 05/27/2003 Wendell Buckner
     BUMPMAPPING 
 	Bmp->DriverFlags = Flags; */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Bmp->DriverFlags = Flags;
+#else
 	{
 /* 02/28/2004 Wendell Buckner
      DOT3 BUMPMAPPING 
@@ -2747,6 +2766,7 @@ geBoolean BITMAP_GENESIS_INTERNAL geBitmap_SetDriverFlags(geBitmap *Bmp,uint32 F
      Bmp->DriverFlags &= (RDRIVER_PF_COMBINE_DOT3BUMPMAP | RDRIVER_PF_COMBINE_BUMPMAP);
      Bmp->DriverFlags |= Flags;
 	}
+#endif
 
 return GE_TRUE;
 }
@@ -2937,6 +2957,9 @@ geBoolean geBitmap_Update_SystemToDriver(geBitmap *Bmp)
 
 /* 02/17/2004 Wendell Buckner 
     DOT3 BUMPMAPPING */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	assert( geBitmap_IsValid(Bmp) );
+#else
 	geBoolean IsBumpMapDot3 = GE_FALSE;
 
 /* 08/27/2003 Wendell Buckner 
@@ -2967,6 +2990,7 @@ geBoolean geBitmap_Update_SystemToDriver(geBitmap *Bmp)
 	{
 		IsBumpMap = GE_TRUE;
 	}
+#endif
 
 	if ( Bmp->LockOwner )
 		Bmp = Bmp->LockOwner;
@@ -3181,6 +3205,7 @@ geBoolean geBitmap_Update_SystemToDriver(geBitmap *Bmp)
 
 /* 02/17/2004 Wendell Buckner 
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	if(IsBumpMapDot3)
 	{
 		Bmp->DriverFlags |= RDRIVER_PF_COMBINE_DOT3BUMPMAP;
@@ -3193,6 +3218,7 @@ geBoolean geBitmap_Update_SystemToDriver(geBitmap *Bmp)
 	{
 		Bmp->DriverFlags |= RDRIVER_PF_COMBINE_BUMPMAP;
 	}
+#endif
 
 	return Ret;
 }
@@ -4408,7 +4434,11 @@ GENESISAPI geBoolean GENESISCC geBitmap_SetColorKey(geBitmap *Bmp, geBoolean Has
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2)  
 geBoolean geBitmap_UsesColorKey(const geBitmap * Bmp) */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+geBoolean geBitmap_UsesColorKey(const geBitmap * Bmp)
+#else
 GENESISAPI geBoolean GENESISCC geBitmap_UsesColorKey(const geBitmap * Bmp)
+#endif
 {
 	void * Bits;
 	const gePixelFormat_Operations * ops;
@@ -4440,6 +4470,12 @@ GENESISAPI geBoolean GENESISCC geBitmap_UsesColorKey(const geBitmap * Bmp)
 	{
 		case 0:
 			geErrorLog_AddString(-1,"UsesColorKey : invalid format", NULL);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			return GE_TRUE;
+		case 3:
+			#pragma message("Bitmap : UsesColorKey : no 24bit Smart ColorKey")
+			geErrorLog_AddString(-1,"UsesColorKey : no 24bit Smart ColorKey", NULL);
+#endif
 			return GE_TRUE;
 //Start Dec2001DCS - Added new case 3 below
 //		case 3:
@@ -4480,6 +4516,7 @@ GENESISAPI geBoolean GENESISCC geBitmap_UsesColorKey(const geBitmap * Bmp)
 					}
 				}
 				ptr += (s-w);
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			}
 			break;
 		}
@@ -4504,6 +4541,7 @@ GENESISAPI geBoolean GENESISCC geBitmap_UsesColorKey(const geBitmap * Bmp)
 					ptr += 3;
 				}
 				ptr += ((s-w)*3);
+#endif
 			}
 			break;
 		}
@@ -4782,8 +4820,10 @@ typedef uint32			geBmTag_t;
 
 static geBoolean geBitmap_ReadFromBMP(geBitmap * Bmp,geVFile * F);
 // change QuestOfDreams
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static geBoolean geBitmap_IsTGA(geVFile * F);
 static geBoolean  geBitmap_ReadFromTGA(geBitmap * Bmp, geVFile * File);
+#endif
 // end change QuestOfDreams
 GENESISAPI geBitmap * GENESISCC geBitmap_CreateFromFile(geVFile *F)
 {
@@ -4911,12 +4951,14 @@ GENESISAPI geBitmap * GENESISCC geBitmap_CreateFromFile(geVFile *F)
 		{
 			
 // change QuestOfDreams
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			if (geBitmap_IsTGA(F))
 			{
 				if( ! geBitmap_ReadFromTGA(Bmp, F))
 					goto fail;
 			}
 			else 
+#endif
 				// geErrorLog_AddString(-1,"CreateFromFile : unknown format", NULL);
 				goto fail;
 // end change QuestOfDreams
@@ -5092,6 +5134,7 @@ GENESISAPI geBoolean GENESISCC geBitmap_WriteToFile(const geBitmap *Bmp, geVFile
 
 #pragma pack(1)
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 typedef struct TGAHEADER
 {
 	char	IDLength;
@@ -5107,6 +5150,7 @@ typedef struct TGAHEADER
 	char	PixelDepth;
 	char	ImageDescriptor;
 } TGAHEADER;
+#endif
 
 typedef struct 
 {
@@ -5261,6 +5305,7 @@ static geBoolean geBitmap_ReadFromBMP(geBitmap * Bmp,geVFile * F)
 	}
 
 	return GE_TRUE;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 }	// end BMP reader
 
 
@@ -5566,6 +5611,7 @@ fail:
 	if(AlphaBmp)
 		geBitmap_Destroy(&AlphaBmp);
 	return GE_FALSE;
+#endif
 }
 
 

@@ -46,12 +46,33 @@ typedef signed int geBoolean;
 #define GE_FALSE	(0)
 #define GE_TRUE		(1)
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+typedef float geFloat;
+
+#ifndef NULL
+#define NULL	((void *)0)
+#endif
+#else
 typedef float geFloat;
 typedef double geDouble;
 
 #ifndef NULL
 /* #define NULL	((void *)0) */
 #define NULL 0
+#endif
+#endif
+
+// Today's compiler keeps what it calculates in the processor, with more digits than a float has. Where the original
+// had stored it as a float, this does the same.
+#ifdef GENESIS_FDNY_BEHAVIOR
+static __inline geFloat geFloat_Rounded(geFloat Value)
+{
+	volatile geFloat	Stored = Value;
+
+	return Stored;
+}
+#else
+#define geFloat_Rounded(Value) Value
 #endif
 
 typedef signed long     int32;
@@ -74,6 +95,7 @@ typedef unsigned char  uint8 ;
 #define GE_FLOAT_ISZERO(x)		GE_FLOATS_EQUAL(x,0.0f)
 
 #define	GE_PI					((geFloat)3.14159265358979323846f)
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 #define GE_2PI					((geFloat)6.28318530717958647693f) 
 #define GE_PIOVER2				((geFloat)1.57079632679489661923f) 
 #define GE_1OVERPI				((geFloat)0.31830988618379067154f) 
@@ -82,6 +104,7 @@ typedef unsigned char  uint8 ;
 #define GE_360OVER2PI			GE_180OVERPI 
 #define GE_PIOVER180			((geFloat)0.01745329251994329577f) 
 #define GE_2PIOVER360			GE_PIOVER180 
+#endif
 
 /****************************************************/
 

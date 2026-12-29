@@ -67,6 +67,7 @@
 #include "Puppet.h"
 #include "Body.h"
 #include "Motion.h"
+#include "PolyQueue.h"
 
 //#define BSP_BACK_TO_FRONT
 
@@ -78,6 +79,14 @@
 //============================================================================
 // Dirty HACKS that need to be removed
 //============================================================================
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#pragma message ("HACK!!! remove geCamera_FillDriverInfo (uses GlobalInfo)")
+
+int32				MirrorRecursion;					// GLOBAL!!!
+
+GInfo				GlobalInfo;
+void				geCamera_FillDriverInfo(geCamera *Camera);
+#else
 #ifdef GLOBALINFO
 #pragma message ("HACK!!! remove geCamera_FillDriverInfo (uses GlobalInfo)")
 #endif
@@ -88,6 +97,7 @@ int32				MirrorRecursion;					// GLOBAL!!!
 GInfo				GlobalInfo;
 
 void				geCamera_FillDriverInfo(geCamera *Camera);
+#endif
 #endif
 
 extern geVec3d		GlobalEyePos;
@@ -166,6 +176,7 @@ int32				NumGListOperations[MAX_MIRROR_RECURSION+1];
 
 /* 02/18/2004 Wendell Buckner
     DOT BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean geWorld_CreateBumpmapByNameDot3(geWorld *World, const char *BumpmapName)
 { 
 	geBitmap *BaseBmp        = NULL;
@@ -244,6 +255,7 @@ GENESISAPI geBitmap * geWorld_CreateBumpmapByName(geWorld *World, const char *Bu
 
 	return BumpmapCreated;
 } 
+#endif
 
 //=====================================================================================
 //=====================================================================================
@@ -309,6 +321,7 @@ geBoolean GList_RenderOperations(geCamera *Camera)
 
 	return GE_TRUE;
 } */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 typedef struct
 {
 	uint32	Type;
@@ -646,6 +659,7 @@ void GList_CleanUpOperationsSorted(void)
 		}
 	}	
 }
+#endif
 
 //========================================================================================
 // GList_RenderOperations
@@ -655,6 +669,7 @@ geBoolean GList_RenderOperations(geCamera *Camera)
 {
 	int32			i;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	if ( GList_FindOperationsSorted() )
 	{
 		GList_RenderOperationsUnsorted();
@@ -664,6 +679,7 @@ geBoolean GList_RenderOperations(geCamera *Camera)
 	}
 	else
 	{
+#endif
 
 		// Render the list from back to front
 		for (i=NumGListOperations[MirrorRecursion]-1; i>= 0; i--)
@@ -686,7 +702,9 @@ geBoolean GList_RenderOperations(geCamera *Camera)
 			}
 		}
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	}
+#endif
 
 	NumGListOperations[MirrorRecursion] = 0;
 
@@ -701,13 +719,19 @@ static void CalcBSPModelInfo(World_BSP *BSP);
 static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera, Frustum_Info *FrustumInfo);
 static void RenderBSPFrontBack_r(int32 Node, const geWorld_RenderInfo *RenderInfo, int32 ClipFlags);
 static void RenderBSPFrontBackMirror_r(int32 Node, geCamera *Camera, Frustum_Info *Fi, int32 ClipFlags);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+static void RenderFace(int32 Face, const geWorld_RenderInfo *RenderInfo, int32 ClipFlags, const geVec3d *Verts, Surf_TexVert *TexVerts, int32 NumVerts);
+#else
 static void RenderFace(int32 Face, const geWorld_RenderInfo *RenderInfo, int32 ClipFlags);
+#endif
 static geBoolean RenderWorldModel(geCamera *Camera, Frustum_Info *FrustumInfo, geWorld_SkyBoxTData *SkyTData);
 static geBoolean RenderSubModels(geCamera *Camera, Frustum_Info *FrustumInfo, geWorld_SkyBoxTData *SkyTData);
 static geBoolean WorldSetGBSP(geWorld *World, World_BSP *BSP);
 static World_BSP *CreateGBSP(geVFile *File);
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static geBoolean RenderShadowVolumes(geEngine *Engine, geWorld *World, geCamera *Camera, Frustum_Info *FrustumInfo);
+#endif
 // end change
 static geBoolean CreateStaticFogList(geWorld *World);
 
@@ -790,6 +814,11 @@ World_BSP *World_CreateBSPFromBox(const geVec3d *Mins, const geVec3d *Maxs)
 	if (!pBSP->GFXNodes)
 		return NULL;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	pBSP->NodeHasSky = GE_RAM_ALLOCATE_ARRAY(int32, pBSP->NumGFXNodes);
+	memset(pBSP->NodeHasSky, 0, sizeof(int32)*pBSP->NumGFXNodes);
+#endif
+
 	pBSP->GFXModels = GE_RAM_ALLOCATE_ARRAY(GFX_Model, pBSP->NumGFXModels);
 	if (!pBSP->GFXModels)
 		return NULL;
@@ -817,6 +846,15 @@ World_BSP *World_CreateBSPFromBox(const geVec3d *Mins, const geVec3d *Maxs)
 	pModel->RootNode[0] = -1; 
 	pModel->Mins = *Mins;
 	pModel->Maxs = *Maxs;
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	WorldBSP->Models = GE_RAM_ALLOCATE_ARRAY(geWorld_Model, pBSP->NumGFXModels);
+	if (!WorldBSP->Models)
+	{
+		geErrorLog_Add(GE_ERR_OUT_OF_MEMORY, NULL);
+		return NULL;
+	}
+#endif
 
 	// Setup the leaf
 	pLeaf = &pBSP->GFXLeafs[0];			
@@ -938,7 +976,11 @@ GENESISAPI geWorld *geWorld_Create(geVFile *File)
 	Models = NewWorld->CurrentBSP->Models;
 
 	//#pragma message ("Fixed number of models supported")
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	for (i=0; i< NewWorld->CurrentBSP->BSPData.NumGFXModels; i++)
+#else
 	for (i=0; i< MAX_MODELS; i++)
+#endif
 	{
 		memset(&Models[i], 0, sizeof(geWorld_Model));
 
@@ -959,8 +1001,10 @@ GENESISAPI geWorld *geWorld_Create(geVFile *File)
 
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	NewWorld->SpriteCount = 0;
 	NewWorld->SpriteArray = NULL;
+#endif
 //MRB END
 
 	if (!CreateStaticFogList(NewWorld))
@@ -1005,8 +1049,15 @@ GENESISAPI void geWorld_Free(geWorld *World)
 			assert( World->ActorArray != NULL );
 			for (i=0; i< World->ActorCount; i++)
 			{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				geActor *Actor = World->ActorArray[i].Actor;
+
+				if(!geActor_Destroy( &( World->ActorArray[i].Actor ) ))
+					AppLog(0, "geWorld_Free:  geActor_Destroy() failed for \"%s\"", geActor_DefGetFilename(geActor_GetActorDef(Actor)));
+#else
 				if(!geActor_Destroy( &( World->ActorArray[i].Actor ) ))
 					geErrorLog_AddString(-1, "geWorld_Free:  geActor_Destroy failed.", NULL);
+#endif
 			}
 
 			/*geActor_Count       = 0;geActor_DestroyDirect
@@ -1020,6 +1071,7 @@ GENESISAPI void geWorld_Free(geWorld *World)
 		{
 			geRam_Free( World->ActorArray );
 			World->ActorArray = NULL;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		}
 
 //MRB BEGIN
@@ -1038,6 +1090,7 @@ GENESISAPI void geWorld_Free(geWorld *World)
 		{
 			geRam_Free( World->SpriteArray );
 			World->SpriteArray = NULL;
+#endif
 		}
 //MRB END
 		
@@ -1053,6 +1106,14 @@ GENESISAPI void geWorld_Free(geWorld *World)
 		Surf_WorldShutdown(World);
 
 		User_WorldShutdown(World);
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if (World->CurrentBSP->Models)
+		{
+			geRam_Free(World->CurrentBSP->Models);
+			World->CurrentBSP->Models = NULL;
+		}
+#endif
 
 		if (World->CurrentBSP->WBitmapPool)
 		{
@@ -1267,8 +1328,10 @@ geBoolean World_WorldRenderQ(geEngine *Engine, geWorld *World, geCamera *Camera)
 		return GE_FALSE;
 
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	if(Engine->StencilShadowsEnable==GE_TRUE && Engine->NumStencilShadowLights>0)
 		RenderShadowVolumes(Engine, World, Camera, &FrustumInfo);
+#endif
 // end change
 
 #if 1
@@ -1369,6 +1432,7 @@ GENESISAPI geBoolean GENESISCC geWorld_IsActorPotentiallyVisible(const geWorld *
 
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geWorld_IsSpritePotentiallyVisible(const geWorld *World, const geSprite *Sprite, const geCamera *Camera)
 {
 	#pragma message ("This is a fairly poor test: ")
@@ -1396,6 +1460,7 @@ GENESISAPI geBoolean GENESISCC geWorld_IsSpritePotentiallyVisible(const geWorld 
 
 	return GE_TRUE;
 }
+#endif
 //MRB END
 
 
@@ -1449,13 +1514,18 @@ static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera,
 
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		World_Sprite *WSprite;
+#endif
 //MRB END
 
 		//geXForm3d		XForm;
 		geVec3d			Center;
 		int32			Leaf;
 		Frustum_Info	ActorFrustum;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Frustum_TransformToWorldSpace(FrustumInfo, Camera, &ActorFrustum);
+#endif
 
 		// Make the frustum go to world space for actors
 		// changed QD Clipping
@@ -1486,9 +1556,37 @@ static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera,
 				geActor_GetRenderHintExtBox(WActor->Actor,&Box,&Enabled);
 				if (Enabled == GE_TRUE)
 				{
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 					geExtBox_GetTranslation ( &Box, &Center );
+#endif
 					if	(!(WActor->Flags & GE_ACTOR_RENDER_ALWAYS))
 					{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+						// Four corners of the box, as an actor may live in more than one leaf
+						Center = Box.Max;
+						geWorld_GetLeaf(World, &Center, &Leaf);
+
+						if (World->CurrentBSP->LeafData[Leaf].VisFrame != World->CurFrameStatic)
+						{
+							geVec3d_Set(&Center, Box.Max.X, Box.Min.Y, Box.Min.Z);
+							geWorld_GetLeaf(World, &Center, &Leaf);
+
+							if (World->CurrentBSP->LeafData[Leaf].VisFrame != World->CurFrameStatic)
+							{
+								geVec3d_Set(&Center, Box.Min.X, Box.Max.Y, Box.Min.Z);
+								geWorld_GetLeaf(World, &Center, &Leaf);
+
+								if (World->CurrentBSP->LeafData[Leaf].VisFrame != World->CurFrameStatic)
+								{
+									geVec3d_Set(&Center, Box.Min.X, Box.Min.Y, Box.Max.Z);
+									geWorld_GetLeaf(World, &Center, &Leaf);
+
+									if (World->CurrentBSP->LeafData[Leaf].VisFrame != World->CurFrameStatic)
+										continue;		// Not in PVS, skip it
+								}
+							}
+						}
+#else
 						// NOTE - We are not taking into acount that a actor may live in more than one leaf...
 						geWorld_GetLeaf(World, &Center, &Leaf);
 					
@@ -1500,6 +1598,7 @@ static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera,
 							// end change
 							continue;		// Not in PVS, skip it
 						}
+#endif
 					}
 				}
 			}
@@ -1508,7 +1607,11 @@ static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera,
 			{
 				// changed QD Clipping
 				//geActor_Render( WActor->Actor, Engine, World, Camera);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+					geActor_Render( WActor->Actor, Engine, World, Camera, WActor->Flags);
+#else
 				geActor_Render( WActor->Actor, Engine, World, Camera, FrustumInfo);
+#endif
 				// For debugging...
 				//  This is set inside Actor/Puppet.  Engine->DebugInfo.NumActors++;
 			}
@@ -1516,6 +1619,12 @@ static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera,
 			{
 				// changed QD Clipping
 				//geActor_RenderThroughFrustum( WActor->Actor, Engine, World, Camera, &ActorFrustum);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+					geActor_RenderThroughFrustum( WActor->Actor, Engine, World, Camera, &ActorFrustum, WActor->Flags);
+					// For debugging...
+					Engine->DebugInfo.NumActors++;
+				}
+#else
 				geActor_RenderThroughFrustum( WActor->Actor, Engine, World, Camera, FrustumInfo);
 				
 				// For debugging...
@@ -1554,6 +1663,7 @@ static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera,
 
 			// render the sprite through the frustum
 			geSprite_RenderThroughFrustum(WSprite->Sprite, Engine, World, Camera, &ActorFrustum);
+#endif
 		}
 //MRB END
 
@@ -1564,9 +1674,13 @@ static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera,
 		}
 	}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geCamera_FillDriverInfo(Camera);
+#else
 #ifdef GLOBALINFO
 	// Hack...  Must restore the camera hack for trans world polys
 	geCamera_FillDriverInfo(Camera);
+#endif
 #endif
 
 	// Setup the user stuff with the world for this scene
@@ -1577,6 +1691,7 @@ static geBoolean RenderScene(geEngine *Engine, geWorld *World, geCamera *Camera,
 	if (!GList_RenderOperations(Camera))
 		return GE_FALSE;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	return GE_TRUE;
 }
 
@@ -1995,6 +2110,7 @@ static geBoolean RenderShadowVolumes(geEngine *Engine, geWorld *World, geCamera 
 		geErrorLog_Add(GE_ERR_END_SHADOWVOLUMES_FAILED, NULL);
 		return GE_FALSE;
 	}
+#endif
 
 	return GE_TRUE;
 }
@@ -2115,6 +2231,12 @@ static void RenderBSPFrontBack_r(int32 Node, const geWorld_RenderInfo *RenderInf
 
 		for (k=0; k< Fi->NumPlanes; k++)
 		{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			// The fifth plane is the far one, and the sky is never too far
+			if (k == 4 && (BSPData->NodeHasSky[Node] & 1))
+				break;
+
+#endif
 			if (!(ClipFlags & (1<<k)) )
 				continue;
 			
@@ -2158,6 +2280,15 @@ static void RenderBSPFrontBack_r(int32 Node, const geWorld_RenderInfo *RenderInf
 		Side = 0;		// Front side first
 
 	// Render the side of the node we are on first
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	RenderBSPFrontBack_r(pNode->Children[Side], RenderInfo, ClipFlags);
+
+	// Setup the global driver info about this plane (all the faces share it for this run)
+	// FIXME:  Software driver needs to calculate gradients from uv's, so we can QUIT doing this here...
+	GlobalInfo.PlaneNormal = BSPData->GFXPlanes[pNode->PlaneNum].Normal;
+	GlobalInfo.PlaneDist = BSPData->GFXPlanes[pNode->PlaneNum].Dist;
+	geXForm3d_Rotate(geCamera_GetCameraSpaceXForm(RenderInfo->Camera), &GlobalInfo.PlaneNormal, &GlobalInfo.RPlaneNormal);
+#else
 	RenderBSPFrontBack_r(pNode->Children[Side], RenderInfo, ClipFlags);
 
 #ifdef GLOBALINFO
@@ -2166,6 +2297,7 @@ static void RenderBSPFrontBack_r(int32 Node, const geWorld_RenderInfo *RenderInf
 	GlobalInfo.PlaneNormal = BSPData->GFXPlanes[pNode->PlaneNum].Normal;
 	GlobalInfo.PlaneDist = BSPData->GFXPlanes[pNode->PlaneNum].Dist;
 	geXForm3d_Rotate(geCamera_GetCameraSpaceXForm(RenderInfo->Camera), &GlobalInfo.PlaneNormal, &GlobalInfo.RPlaneNormal);
+#endif
 #endif
 
 	// Render faces on this node
@@ -2180,7 +2312,11 @@ static void RenderBSPFrontBack_r(int32 Node, const geWorld_RenderInfo *RenderInf
 			continue;
 		
 		CEngine->DebugInfo.TraversedPolys++;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		RenderFace(f, RenderInfo, ClipFlags, NULL, NULL, 0);
+#else
 		RenderFace(f, RenderInfo, ClipFlags);
+#endif
 	}
 
 	// Render faces on the other side of the node
@@ -2218,6 +2354,26 @@ void GENESISCC geXForm3d_SetIn(geXForm3d *M,const geVec3d *In)
 	M->AZ = -In->X;
 	M->BZ = -In->Y;
 	M->CZ = -In->Z;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+}
+
+//================================================================================
+//	BackRotateVector
+//	Rotate a vector from viewspace to worldspace.
+//================================================================================
+static void BackRotateVector(const geVec3d *In, geVec3d *Out, const geXForm3d *XForm)
+{
+    geVec3d	VRight, VUp, VIn;
+
+	//	Get the 3 vectors that make up the Xform axis
+	VRight.X = XForm->AX; VRight.Y = XForm->AY; VRight.Z = XForm->AZ;
+	VUp.X    = XForm->BX; VUp.Y    = XForm->BY; VUp.Z    = XForm->BZ;
+	VIn.X    = XForm->CX; VIn.Y    = XForm->CY; VIn.Z    = XForm->CZ;
+
+    Out->X = (In->X * VRight.X) + (In->Y * VUp.X) + (In->Z * VIn.X);
+    Out->Y = (In->X * VRight.Y) + (In->Y * VUp.Y) + (In->Z * VIn.Y);
+    Out->Z = (In->X * VRight.Z) + (In->Y * VUp.Z) + (In->Z * VIn.Z);
+#endif
 }
 
 
@@ -2226,6 +2382,330 @@ void GENESISCC geXForm3d_SetIn(geXForm3d *M,const geVec3d *In)
 //=====================================================================================
 //	RenderFace
 //=====================================================================================
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//	Draws a face of the world, or with Verts, a part of it
+static void RenderFace(int32 Face, const geWorld_RenderInfo *RenderInfo, int32 ClipFlags, const geVec3d *Verts, Surf_TexVert *TexVerts, int32 NumVerts)
+{
+	geVec3d				Dest1[MAX_RENDERFACE_VERTS], Dest2[MAX_RENDERFACE_VERTS];
+	geVec3d				*pDest1, *pDest2;
+	Surf_TexVert		Tex1[MAX_RENDERFACE_VERTS], Tex2[MAX_RENDERFACE_VERTS];
+	Surf_TexVert		*pTex1, *pTex2;
+	DRV_TLVertex		Clipped1[MAX_RENDERFACE_VERTS];
+	geVec3d				*pGFXVerts;
+	int32				Length1, Length2;
+	int32				i, p;
+	int32				*pIndex;
+	int32				TexFlags;
+	geBitmap			*pBitmap;
+	GFX_Face			*pFace;
+	GFX_TexInfo			*pTexInfo;
+	const geXForm3d		*CXForm;
+	GFX_Plane			*FPlanes;
+	uint32				RenderFlags;
+	DRV_TexInfo			DrvTexInfo;
+	geWBitmap			*pWBitmap;
+	geRDriver_THandle	*THandle;
+	Frustum_Info		*Fi;
+	geCamera			*Camera;
+
+	Fi = RenderInfo->Frustum;
+	Camera = RenderInfo->Camera;
+
+	if (pSurfInfo[Face].LInfo.Face == -1)
+		return;
+
+	pFace = &BSPData->GFXFaces[Face];
+	pGFXVerts = BSPData->GFXVerts;
+
+	pTexInfo = &BSPData->GFXTexInfo[pFace->TexInfo];
+	TexFlags = pTexInfo->Flags;
+
+	pIndex = &BSPData->GFXVertIndexList[pFace->FirstVert];
+
+	pDest2 = Dest2;
+	pTex2 = Tex2;
+
+	if (!Verts)
+	{
+		pDest1 = Dest1;
+		Length1 = pFace->NumVerts;
+		pTex1 = &CBSP->TexVerts[pFace->FirstVert];
+
+		if (pSurfInfo[Face].Flags & SURFINFO_WAVY)
+		{
+			for (i = 0; i < Length1; i++)
+			{
+				int32 Offs1, Offs2;
+
+				// HACK 
+				Offs1 = (CEngine->WaveTable[*pIndex & 15]-75) / 25;
+				Offs2 = (CEngine->WaveTable[*pIndex & 15]-75) / 20;
+
+				pDest1->X = pGFXVerts[*pIndex].X + Offs1;
+				pDest1->Y = pGFXVerts[*pIndex].Y;
+				pDest1->Z = pGFXVerts[*pIndex].Z + Offs2;
+				pDest1++;
+				pIndex++;
+			}
+		}
+		else 
+		{
+			for (i = 0; i < Length1; i++)
+			{
+				pDest1->X = pGFXVerts[*pIndex].X;
+				pDest1->Y = pGFXVerts[*pIndex].Y;
+				pDest1->Z = pGFXVerts[*pIndex].Z;
+				pDest1++;
+				pIndex++;
+
+			}
+		}
+
+		pDest1 = Dest1;
+	}
+	else
+	{
+		pDest1 = Dest1;
+		memcpy(pDest1, Verts, sizeof(geVec3d)*NumVerts);
+		pTex1 = TexVerts;
+		Length1 = NumVerts;
+	}
+
+	FPlanes = Fi->Planes;
+
+	if (ClipFlags)
+	{
+		if (!Verts && (TexFlags & TEXINFO_GOURAUD) && Length1 > 3)
+		{
+			// The colors of a face with more corners would come out differently after clipping, so clip its triangles
+			for (p=0; p< Fi->NumPlanes; p++)
+			{
+				if ((ClipFlags & (1<<p)) && Frustum_NeedsClip(&FPlanes[p], Dest1, Length1))
+				{
+					Length1--;
+
+					for (i=1; i< Length1; i++)
+					{
+						Dest2[0] = *Dest1;
+						Tex2[0] = pTex1[0];
+						Dest2[1] = pDest1[i];
+						Tex2[1] = pTex1[i];
+						Dest2[2] = pDest1[i+1];
+						Tex2[2] = pTex1[i+1];
+
+						RenderFace(Face, RenderInfo, ClipFlags, Dest2, Tex2, 3);
+					}
+					return;
+				}
+			}
+		}
+		else
+		{
+			for (p=0; p< Fi->NumPlanes; p++)
+			{
+				// Only do clipping if we have to
+				if (!(ClipFlags & (1<<p)) )
+					continue;
+
+				if ((TexFlags & TEXINFO_SKY) && p == 4)
+					continue;
+
+				if (TexFlags & TEXINFO_GOURAUD)
+				{
+					if (!Frustum_ClipToPlaneUVRGB(&FPlanes[p], pDest1, pDest2, pTex1, pTex2, Length1, &Length2))
+						return;
+				}
+				else
+				{
+					if (!Frustum_ClipToPlaneUV(&FPlanes[p], pDest1, pDest2, pTex1, pTex2, Length1, &Length2))
+						return;
+				}
+
+				if (pDest1 == Dest2)
+				{
+					pDest1 = Dest1;
+					pDest2 = Dest2;
+					pTex1 = Tex1;
+					pTex2 = Tex2;
+				}
+				else
+				{
+					pDest1 = Dest2;
+					pDest2 = Dest1;
+					pTex1 = Tex2;
+					pTex2 = Tex1;
+				}
+				Length1 = Length2;
+			}
+		}
+	}
+
+	if (Length1 < 3)
+		return;			// Poly was clipped away
+
+	// This bitmap is being used, so set its vis frame to the worlds...
+	pWBitmap = geWBitmap_Pool_GetWBitmapByIndex(CBSP->WBitmapPool, pTexInfo->Texture);
+	assert(pWBitmap);
+	geWBitmap_SetVisFrame(pWBitmap, CWorld->CurFrameDynamic);
+
+	//
+	// Get the camera XForm
+	//
+	CXForm = geCamera_GetCameraSpaceXForm(Camera);
+	
+	//
+	// Transform the array of verts
+	//
+	geXForm3d_TransformArray(CXForm, pDest1, pDest2, Length1);
+	
+	if (TexFlags & TEXINFO_SKY)		// If this is a sky face, then render the sky through it, and return
+	{
+		Frustum_Info	SkyFrustum;
+
+		// Create a frustum from the poly
+		Frustum_SetFromPoly(&SkyFrustum, pDest2, Length1, MirrorRecursion&1);
+
+		// Render the sky through the poly's frustum
+		RenderSkyThroughFrustum(&CWorld->SkyBox, RenderInfo->SkyTData, Camera, &SkyFrustum);
+		return;		// Once the sky was rendered through the face, return
+	}
+	else if (TexFlags & TEXINFO_GOURAUD)
+	{
+		Frustum_ProjectRGB(pDest2, pTex1, Clipped1, Length1, Camera);
+	}
+	else
+	{
+		Frustum_Project(pDest2, pTex1, Clipped1, Length1, Camera);
+
+		for (i=0; i< Length1; i++)
+		{
+			Clipped1[i].r = 255.0f;
+			Clipped1[i].g = 255.0f;
+			Clipped1[i].b = 255.0f;
+		}
+	}
+
+	// If we hit a mirror face, render the world through the mirror's POV, then draw the mirror poly on top of the 
+	//	hole made by the mirror  (NOTE - we only do this if the Driver wants to do recursive scenes)
+	if ((TexFlags & TEXINFO_MIRROR) && CanDoMirrors && MirrorRecursion < MAX_MIRROR_RECURSION)
+	{
+		Frustum_Info	MirrorFrustum;
+		geXForm3d		MirrorXForm, OldXForm;
+		GFX_Plane		*pPlane;
+		geVec3d			FaceNormal;
+		geFloat			FaceDist;
+		
+		//
+		// Create the mirror frustum, for the mirrored scene.
+		// Use the transformed data, since the Frustum is expected to start out in camera space
+		//
+		if (!Frustum_SetFromPoly(&MirrorFrustum, pDest2, Length1, MirrorRecursion&1))
+			return;
+
+		if (MirrorFrustum.NumPlanes+1 >= MAX_FCP)
+			return;		// Oh well...
+
+		// Add the transformed face plane to the frustum, so we only draw what is on the front
+		// side of the mirror
+		pPlane = &MirrorFrustum.Planes[MirrorFrustum.NumPlanes++];
+
+		if (MirrorRecursion&1)
+			gePlane_SetFromVerts(pPlane, &pDest2[0], &pDest2[1], &pDest2[2]);
+		else
+			gePlane_SetFromVerts(pPlane, &pDest2[2], &pDest2[1], &pDest2[0]);
+
+		//
+		//	Mirror the camera
+		//	Use the world space face for this
+		//
+		#pragma message ("Rotated models are broken in mirrors.  Quick fix:  Rotate the plane against the models xform")
+
+		FaceNormal = BSPData->GFXPlanes[pFace->PlaneNum].Normal;
+		FaceDist = BSPData->GFXPlanes[pFace->PlaneNum].Dist;
+
+		if (pFace->PlaneSide)
+		{
+			geVec3d_Inverse(&FaceNormal);
+			FaceDist = -FaceDist;
+		}
+
+		// Save old camera xform
+		OldXForm = *geCamera_GetWorldSpaceXForm(Camera);
+
+		// Create the xform that will mirror the camera, by taking the surfaca plane of this face
+		geXForm3d_Mirror(&OldXForm, &FaceNormal, FaceDist, &MirrorXForm);
+
+		// Mirror the camera using this xform
+		geCamera_SetWorldSpaceXForm(Camera, &MirrorXForm);
+
+		MirrorRecursion++;
+		CEngine->DebugInfo.NumMirrors++;
+		
+		// Render the world through the poly, from the mirrored camera 
+		RenderScene(CEngine, CWorld, Camera, &MirrorFrustum);
+
+		MirrorRecursion--;
+
+		// Restore the camera
+		geCamera_SetWorldSpaceXForm(Camera, &OldXForm);
+	}
+
+	// Get a pointer to the bitmap (texture)
+	pBitmap = geWBitmap_GetBitmap(pWBitmap);
+	assert(geWorld_HasBitmap(CWorld, pBitmap));
+
+	RenderFlags = 0;
+
+	CEngine->DebugInfo.SentPolys++;
+
+	// Mirrors cover what was drawn through them, and transparent faces what is behind them
+	if (((pTexInfo->Flags & TEXINFO_MIRROR) && CanDoMirrors) || (pSurfInfo[Face].Flags & SURFINFO_TRANS))
+	{
+		RenderFlags = DRV_RENDER_BLEND;
+
+		if (pTexInfo->Alpha < 254.1)
+		{
+			RenderFlags |= DRV_RENDER_ALPHA;
+
+			for (i=0; i< Length1; i++)
+				Clipped1[i].a = pTexInfo->Alpha;
+		}
+	}
+
+	DrvTexInfo.ShiftU = pSurfInfo[Face].ShiftU;
+	DrvTexInfo.ShiftV = pSurfInfo[Face].ShiftV;
+	//DrvTexInfo.ShiftU = pTexInfo->Shift[0];
+	//DrvTexInfo.ShiftV = pTexInfo->Shift[1];
+	DrvTexInfo.DrawScaleU = pTexInfo->DrawScale[0];
+	DrvTexInfo.DrawScaleV = pTexInfo->DrawScale[1];
+
+	GlobalInfo.VecU = pTexInfo->Vecs[0];
+	GlobalInfo.VecV = pTexInfo->Vecs[1];
+	GlobalInfo.TexShiftX = pTexInfo->Shift[0];
+	GlobalInfo.TexShiftY = pTexInfo->Shift[1];
+
+	// Get the THandle from the bitmap
+	THandle = geBitmap_GetTHandle(pBitmap);
+	assert(THandle);
+
+	if (pTexInfo->Flags & TEXINFO_NO_LIGHTMAP)
+	{
+		Draw_WorldPoly(RDriver, Clipped1, Length1, THandle, &DrvTexInfo, NULL, RenderFlags);
+	}
+	else
+	{
+		DRV_LInfo			*pLInfo = &pSurfInfo[Face].LInfo;
+
+		// The camera is set up at the beginning of the world...
+		GlobalInfo.TexMinsX = pLInfo->MinU;
+		GlobalInfo.TexMinsY = pLInfo->MinV;
+		GlobalInfo.TexWidth = pLInfo->Width<<4;
+		GlobalInfo.TexHeight = pLInfo->Height<<4;
+
+		Draw_WorldPoly(RDriver, Clipped1, Length1, THandle, &DrvTexInfo, pLInfo, RenderFlags);
+	}
+}
+#else
 static void RenderFace(int32 Face, const geWorld_RenderInfo *RenderInfo, int32 ClipFlags)
 {
 	geVec3d				Dest1[MAX_RENDERFACE_VERTS], Dest2[MAX_RENDERFACE_VERTS];
@@ -2548,6 +3028,15 @@ static void RenderFace(int32 Face, const geWorld_RenderInfo *RenderInfo, int32 C
 	DrvTexInfo.ShiftV = pSurfInfo[Face].ShiftV;
 	//DrvTexInfo.ShiftU = pTexInfo->Shift[0];
 	//DrvTexInfo.ShiftV = pTexInfo->Shift[1];
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	DrvTexInfo.DrawScaleU = pTexInfo->DrawScale[0];
+	DrvTexInfo.DrawScaleV = pTexInfo->DrawScale[1];
+
+	GlobalInfo.VecU = pTexInfo->Vecs[0];
+	GlobalInfo.VecV = pTexInfo->Vecs[1];
+	GlobalInfo.TexShiftX = pTexInfo->Shift[0];
+	GlobalInfo.TexShiftY = pTexInfo->Shift[1];
+#else
 	DrvTexInfo.DrawScaleU = pTexInfo->DrawScale[0];
 	DrvTexInfo.DrawScaleV = pTexInfo->DrawScale[1];
 
@@ -2557,18 +3046,33 @@ static void RenderFace(int32 Face, const geWorld_RenderInfo *RenderInfo, int32 C
 	GlobalInfo.TexShiftX = pTexInfo->Shift[0];
 	GlobalInfo.TexShiftY = pTexInfo->Shift[1];
 #endif
+#endif
 
 	// Get the THandle from the bitmap
 	THandle = geBitmap_GetTHandle(pBitmap);
 	assert(THandle);
 
 	if (pTexInfo->Flags & TEXINFO_NO_LIGHTMAP)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	{
+		Draw_WorldPoly(RDriver, Clipped1, Length1, THandle, &DrvTexInfo, NULL, RenderFlags);
+	}
+	else
+	{
+		DRV_LInfo			*pLInfo = &pSurfInfo[Face].LInfo;
+
+		// The camera is set up at the beginning of the world...
+		GlobalInfo.TexMinsX = pLInfo->MinU;
+		GlobalInfo.TexMinsY = pLInfo->MinV;
+		GlobalInfo.TexWidth = pLInfo->Width<<4;
+		GlobalInfo.TexHeight = pLInfo->Height<<4;
+#else
 	{
 /* 11/12/2003 Wendell Buckner
      Bumpmapping for the World */
 		geBitmap_SetRenderFlags(pBitmap, &RenderFlags);
 
-		RDriver->RenderWorldPoly(Clipped1, Length1, THandle, &DrvTexInfo, NULL, RenderFlags);
+		Draw_WorldPoly(RDriver, Clipped1, Length1, THandle, &DrvTexInfo, NULL, RenderFlags);
 	}
 	else
 	{
@@ -2584,10 +3088,12 @@ static void RenderFace(int32 Face, const geWorld_RenderInfo *RenderInfo, int32 C
 /* 10/17/2003 Wendell Buckner
     Bumpmapping for the World */
         geBitmap_SetRenderFlags(pBitmap, &RenderFlags);
+#endif
 
-		RDriver->RenderWorldPoly(Clipped1, Length1, THandle, &DrvTexInfo, &pSurfInfo[Face].LInfo, RenderFlags);
+		Draw_WorldPoly(RDriver, Clipped1, Length1, THandle, &DrvTexInfo, &pSurfInfo[Face].LInfo, RenderFlags);
 	}
 }
+#endif
 
 //=====================================================================================
 //	RenderWorldModel
@@ -2637,8 +3143,12 @@ static geBoolean RenderWorldModel(geCamera *Camera, Frustum_Info *FrustumInfo, g
 	// Make the frustum go to world space
 	Frustum_TransformToWorldSpace(FrustumInfo, Camera, &WorldSpaceFrustum);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geCamera_FillDriverInfo(Camera);
+#else
 #ifdef GLOBALINFO
 	geCamera_FillDriverInfo(Camera);
+#endif
 #endif
 
 	// Make a ClipFlags bits for for each side of the frustum...
@@ -2708,6 +3218,18 @@ static geBoolean RenderSubModels(geCamera *Camera, Frustum_Info *FrustumInfo, ge
 		if (MirrorRecursion > 0 && !(Model->Flags & (GE_MODEL_RENDER_MIRRORS | GE_MODEL_RENDER_ALWAYS)))
 			continue;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if ((Model->Flags & GE_MODEL_RENDER_IN_LEAF) && Model->Open)
+		{
+			int32	Leaf;
+
+			geWorld_GetLeaf(CWorld, &Model->RealCenter, &Leaf);
+
+			if (CWorld->CurrentBSP->LeafData[Leaf].VisFrame != CWorld->CurFrameStatic)
+				continue;
+		}
+
+#endif
 		CEngine->DebugInfo.NumModels++;
 
 		OldXForm = *geCamera_GetWorldSpaceXForm(Camera);//Camera->MXForm;	// Save old camera for this model
@@ -2733,9 +3255,13 @@ static geBoolean RenderSubModels(geCamera *Camera, Frustum_Info *FrustumInfo, ge
 		// Make the frustum go to World/Model space
 		Frustum_TransformToWorldSpace(FrustumInfo, Camera, &ModelSpaceFrustum);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		geCamera_FillDriverInfo(Camera);
+#else
 #ifdef GLOBALINFO
 		geCamera_FillDriverInfo(Camera);
 #endif	
+#endif
 		// Make a ClipFlags bits for for each side of the frustum...
 		StartClipFlags = (1<<ModelSpaceFrustum.NumPlanes)-1;
 
@@ -2788,6 +3314,15 @@ static World_BSP *CreateGBSP(geVFile *File)
 		return NULL;
 	}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	NewBSP->Models = GE_RAM_ALLOCATE_ARRAY(geWorld_Model, NewBSP->BSPData.NumGFXModels);
+	if (!NewBSP->Models)
+	{
+		geErrorLog_Add(GE_ERR_OUT_OF_MEMORY, NULL);
+		return NULL;
+	}
+#endif
+
 	return NewBSP;
 }
 
@@ -2802,6 +3337,9 @@ static void RenderTransPoly(geCamera *Camera, World_TransPoly *pPoly)
 	GFX_TexInfo		*pTexInfo;
 	geBitmap		*pBitmap;
 	int32			NumVerts;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	int32			i;
+#endif
 	Surf_SurfInfo	*pSurfInfo2;
 	DRV_LInfo		*pLInfo;
 	DRV_TexInfo		DrvTexInfo;
@@ -2822,6 +3360,27 @@ static void RenderTransPoly(geCamera *Camera, World_TransPoly *pPoly)
 
 	assert(geWorld_HasBitmap(CWorld, pBitmap));
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	for (i=0; i<NumVerts; i++)
+		pTLVerts[i].a = pTexInfo->Alpha;
+
+	DrvTexInfo.ShiftU = pSurfInfo2->ShiftU;
+	DrvTexInfo.ShiftV = pSurfInfo2->ShiftV;
+	//DrvTexInfo.ShiftU = pTexInfo->Shift[0];
+	//DrvTexInfo.ShiftV = pTexInfo->Shift[1];
+	DrvTexInfo.DrawScaleU = pTexInfo->DrawScale[0];
+	DrvTexInfo.DrawScaleV = pTexInfo->DrawScale[1];
+
+	// Setup the global info (pass this in the driver the right way!!!)
+	GlobalInfo.VecU = pTexInfo->Vecs[0];
+	GlobalInfo.VecV = pTexInfo->Vecs[1];
+	GlobalInfo.TexShiftX = pTexInfo->Shift[0];
+	GlobalInfo.TexShiftY = pTexInfo->Shift[1];
+
+	GlobalInfo.PlaneNormal = BSPData->GFXPlanes[pFace->PlaneNum].Normal;
+	GlobalInfo.PlaneDist = BSPData->GFXPlanes[pFace->PlaneNum].Dist;
+	geXForm3d_Rotate(geCamera_GetCameraSpaceXForm(Camera), &GlobalInfo.PlaneNormal, &GlobalInfo.RPlaneNormal);
+#else
 	pTLVerts->a = pTexInfo->Alpha;
 
 	DrvTexInfo.ShiftU = pSurfInfo2->ShiftU;
@@ -2842,12 +3401,36 @@ static void RenderTransPoly(geCamera *Camera, World_TransPoly *pPoly)
 	GlobalInfo.PlaneDist = BSPData->GFXPlanes[pFace->PlaneNum].Dist;
 	geXForm3d_Rotate(geCamera_GetCameraSpaceXForm(Camera), &GlobalInfo.PlaneNormal, &GlobalInfo.RPlaneNormal);
 #endif
+#endif
 
 	if (pTexInfo->Flags & TEXINFO_NO_LIGHTMAP)
 	{
 		geRDriver_THandle	*THandle;
 /* 11/12/2003 Wendell Buckner
      Bumpmapping for the World */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		THandle = geBitmap_GetTHandle(pBitmap);
+
+		assert(THandle);
+
+		Draw_WorldPoly(RDriver, pTLVerts, NumVerts, THandle, &DrvTexInfo, NULL, DRV_RENDER_ALPHA);
+	}
+	else
+	{
+		geRDriver_THandle	*THandle;
+
+		// This global info only needs to be set up for faces that have lightmaps...
+		GlobalInfo.TexMinsX = pLInfo->MinU;
+		GlobalInfo.TexMinsY = pLInfo->MinV;
+		GlobalInfo.TexWidth = pLInfo->Width<<4;
+		GlobalInfo.TexHeight = pLInfo->Height<<4;
+
+		THandle = geBitmap_GetTHandle(pBitmap);
+
+		assert(THandle);
+
+		Draw_WorldPoly(RDriver, pTLVerts, NumVerts, THandle, &DrvTexInfo, pLInfo, DRV_RENDER_ALPHA);
+#else
 		uint32               RenderFlags = DRV_RENDER_ALPHA | DRV_RENDER_FLUSH;
 
 		THandle = geBitmap_GetTHandle(pBitmap);
@@ -2856,10 +3439,10 @@ static void RenderTransPoly(geCamera *Camera, World_TransPoly *pPoly)
 
 /* 11/12/2003 Wendell Buckner
      Bumpmapping for the World *
-		RDriver->RenderWorldPoly(pTLVerts, NumVerts, THandle, &DrvTexInfo, NULL, DRV_RENDER_ALPHA | DRV_RENDER_FLUSH);*/
+		Draw_WorldPoly(RDriver, pTLVerts, NumVerts, THandle, &DrvTexInfo, NULL, DRV_RENDER_ALPHA | DRV_RENDER_FLUSH);*/
 		geBitmap_SetRenderFlags(pBitmap, &RenderFlags);
 
-		RDriver->RenderWorldPoly(pTLVerts, NumVerts, THandle, &DrvTexInfo, NULL, RenderFlags);
+		Draw_WorldPoly(RDriver, pTLVerts, NumVerts, THandle, &DrvTexInfo, NULL, RenderFlags);
 
 	}
 	else
@@ -2883,10 +3466,11 @@ static void RenderTransPoly(geCamera *Camera, World_TransPoly *pPoly)
 
 /* 11/12/2003 Wendell Buckner
      Bumpmapping for the World *
-		RDriver->RenderWorldPoly(pTLVerts, NumVerts, THandle, &DrvTexInfo, pLInfo, DRV_RENDER_ALPHA | DRV_RENDER_FLUSH);*/
+		Draw_WorldPoly(RDriver, pTLVerts, NumVerts, THandle, &DrvTexInfo, pLInfo, DRV_RENDER_ALPHA | DRV_RENDER_FLUSH);*/
 		geBitmap_SetRenderFlags(pBitmap, &RenderFlags);
 
-		RDriver->RenderWorldPoly(pTLVerts, NumVerts, THandle, &DrvTexInfo, pLInfo, RenderFlags);
+		Draw_WorldPoly(RDriver, pTLVerts, NumVerts, THandle, &DrvTexInfo, pLInfo, RenderFlags);
+#endif
 
 
 	}
@@ -2953,6 +3537,48 @@ static void CalcBSPModelInfo(World_BSP *BSP)
 //========================================================================================
 GENESISAPI geBoolean geWorld_SetModelXForm(geWorld *World, geWorld_Model *Model, const geXForm3d *XForm)
 {
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geVec3d	Corners[8];
+	int		i, k;
+
+	assert(World != NULL);
+	assert(Model != NULL);
+
+	Model->XForm = *XForm;
+
+	geVec3d_Set(&Corners[0], Model->Mins.X, Model->Mins.Y, Model->Mins.Z);
+	geVec3d_Set(&Corners[1], Model->Maxs.X, Model->Mins.Y, Model->Mins.Z);
+	geVec3d_Set(&Corners[2], Model->Mins.X, Model->Maxs.Y, Model->Mins.Z);
+	geVec3d_Set(&Corners[3], Model->Maxs.X, Model->Maxs.Y, Model->Mins.Z);
+	geVec3d_Set(&Corners[4], Model->Mins.X, Model->Mins.Y, Model->Maxs.Z);
+	geVec3d_Set(&Corners[5], Model->Maxs.X, Model->Mins.Y, Model->Maxs.Z);
+	geVec3d_Set(&Corners[6], Model->Mins.X, Model->Maxs.Y, Model->Maxs.Z);
+	geVec3d_Set(&Corners[7], Model->Maxs.X, Model->Maxs.Y, Model->Maxs.Z);
+
+	// Turn the box about the pivot, and move it
+	for (i=0; i<8; i++)
+	{
+		geVec3d_Subtract(&Corners[i], &Model->Pivot, &Corners[i]);
+		geXForm3d_Rotate(XForm, &Corners[i], &Corners[i]);
+		geVec3d_Add(&Model->Pivot, &Corners[i], &Corners[i]);
+		geVec3d_Add(&Corners[i], &XForm->Translation, &Corners[i]);
+	}
+
+	// The box around that
+	Model->TMaxs = Corners[0];
+	Model->TMins = Corners[0];
+
+	for (i=1; i<8; i++)
+	{
+		for (k=0; k<3; k++)
+		{
+			if (VectorToSUB(Model->TMaxs, k) < VectorToSUB(Corners[i], k))
+				VectorToSUB(Model->TMaxs, k) = VectorToSUB(Corners[i], k);
+			if (VectorToSUB(Model->TMins, k) > VectorToSUB(Corners[i], k))
+				VectorToSUB(Model->TMins, k) = VectorToSUB(Corners[i], k);
+		}
+	}
+#else
 	geVec3d	AxisVecs[3], Center;
 	int		i, j;
 
@@ -3007,6 +3633,8 @@ GENESISAPI geBoolean geWorld_SetModelXForm(geWorld *World, geWorld_Model *Model,
 		VectorToSUB(Model->TMaxs, i)	+=1.0f;
 		VectorToSUB(Model->TMins, i)	-=1.0f;
 	}
+
+#endif
 
 	Model->ChangedFlags |= MODEL_CHANGED_XFORM;
 
@@ -3307,7 +3935,7 @@ GENESISAPI geBoolean geWorld_RemoveActor(geWorld *World, geActor *Actor)
 					return GE_TRUE;
 				}
 		}
-	geErrorLog_AddString(-1,"Failed to find actor in actor list", NULL);
+	geErrorLog_AddString(-1,"RemoveActor: Failed to find actor in actor list", NULL);
 	
 	return GE_FALSE;
 }
@@ -3330,14 +3958,33 @@ GENESISAPI geBoolean geWorld_SetActorFlags(geWorld *World, geActor *Actor, uint3
 					return GE_TRUE;
 				}
 		}
-	geErrorLog_AddString(-1,"Failed to find actor in actor list", NULL);
+	geErrorLog_AddString(-1,"SetActorFlags: Failed to find actor in actor list", NULL);
 	return GE_FALSE;
 }
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI geBoolean geWorld_GetActorFlags(geWorld *World, geActor *Actor, uint32 *Flags)
+{
+	int i;
+
+	for (i=0; i<World->ActorCount; i++)
+	{
+		if (World->ActorArray[i].Actor == Actor)
+		{
+			*Flags = World->ActorArray[i].Flags;
+			return GE_TRUE;
+		}
+	}
+	geErrorLog_AddString(-1,"GetActorFlags: Failed to find actor in actor list", NULL);
+	return GE_FALSE;
+}
+#endif
 
 //MRB BEGIN
 //geSprite
 //========================================================================================
 //========================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean geWorld_AddSprite(geWorld *World, geSprite *Sprite, uint32 Flags, uint32 UserFlags)
 {
 	World_Sprite *NewArray;
@@ -3448,6 +4095,7 @@ GENESISAPI geBoolean geWorld_SetSpriteFlags(geWorld *World, geSprite *Sprite, ui
 
 	return GE_FALSE;
 }
+#endif
 //MRB END
 
 //========================================================================================
@@ -3533,6 +4181,7 @@ GENESISAPI geBoolean geWorld_LeafMightSeeLeaf(const geWorld *World, int32 Leaf1,
 	}
 
 	return GE_FALSE;				// They cannot see each other...
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 }
 
 //========================================================================================
@@ -3663,6 +4312,7 @@ GENESISAPI geEntity* geWorld_AddEntity(
 	World->NumEntClassSets++;
 
 	return Entity;
+#endif
 }
 
 //========================================================================================
@@ -4086,17 +4736,24 @@ static geBoolean BuildSkyBox(World_SkyBox *SkyBox, const GFX_SkyData *SkyData)
 //========================================================================================
 static void RenderSkyThroughFrustum(World_SkyBox *SkyBox, geWorld_SkyBoxTData *SkyTData, geCamera *Camera, Frustum_Info *Fi)
 {
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	enum { MAX_VERTS = MAX_RENDERFACE_VERTS };
+#else
+	enum { MAX_VERTS = 30 };
+#endif
 	int32			i, p;
-	DRV_TLVertex	Clipped1[30];
-	geVec3d			*pDest1, *pDest2, Dest1[30], Dest2[30];
-	Surf_TexVert	*pTex1, *pTex2, Tex1[30], Tex2[30];
+	DRV_TLVertex	Clipped1[MAX_VERTS];
+	geVec3d			*pDest1, *pDest2, Dest1[MAX_VERTS], Dest2[MAX_VERTS];
+	Surf_TexVert	*pTex1, *pTex2, Tex1[MAX_VERTS], Tex2[MAX_VERTS];
 	int32			Length1, Length2;
 	geBitmap		*pBitmap;
 	geVec3d			CameraPos = {0.0f, 0.0f, 0.0f};
 	int32			TexNum;
 	GFX_Plane		*Planes;
 	uint32			SkyFlags;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	int nFoo;
+#endif
 
 	assert(SkyTData->NumTransformed >= 0);		// Now that we have a far clip plane, it is possible to have no sky...
 
@@ -4105,7 +4762,11 @@ static void RenderSkyThroughFrustum(World_SkyBox *SkyBox, geWorld_SkyBoxTData *S
 
 /* 01/30/2003 Wendell Buckner 
      Driver render flush is probably causing a slow down! */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	SkyFlags = DRV_RENDER_FLUSH | DRV_RENDER_NO_FOG;
+#else
 	SkyFlags = DRV_RENDER_FLUSH | DRV_RENDER_POLY_NO_FOG; 
+#endif
 //	SkyFlags = DRV_RENDER_POLY_NO_FOG; // skybox fog
 
 	if (SkyBox->DrawScale <= 1.0f)
@@ -4139,6 +4800,9 @@ static void RenderSkyThroughFrustum(World_SkyBox *SkyBox, geWorld_SkyBoxTData *S
 
 		// NumVerts is the number of clip planes from the sky poly...
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		for (p=0; p< Fi->NumPlanes; p++)
+#else
 //	eaa3 01/30/2001 EVIL HACK
 //	..for some reason, it is possible to get your skybox culled even if you
 //	..don't want it to be.  Since I like my skybox to draw no matter what my
@@ -4151,9 +4815,17 @@ static void RenderSkyThroughFrustum(World_SkyBox *SkyBox, geWorld_SkyBoxTData *S
 	    nFoo = Fi->NumPlanes-1;								// EVIL HACK - leave my skybox alone!
 
 		for (p=0; p< nFoo; p++)
+#endif
 		{
 			if (!Frustum_ClipToPlaneUV(&Planes[p], pDest1, pDest2, pTex1, pTex2, Length1, &Length2))
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			{
+				AppLog(0, "Frustum_ClipToPlaneUV failed");
+				Length2 = 0;
+			}
+#else
 				break;
+#endif
 
 			if (pDest1 == Dest2)
 			{
@@ -4172,8 +4844,10 @@ static void RenderSkyThroughFrustum(World_SkyBox *SkyBox, geWorld_SkyBoxTData *S
 			Length1 = Length2;
 		}
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		if (p != nFoo)
 			continue;						// eaa3 01/30/2001 more EVIL HACK work
+#endif
 
 		if (Length1 < 3)
 			continue;
@@ -4186,9 +4860,14 @@ static void RenderSkyThroughFrustum(World_SkyBox *SkyBox, geWorld_SkyBoxTData *S
 			Clipped1[p].r = 255.0f;
 			Clipped1[p].g = 255.0f;
 			Clipped1[p].b = 255.0f;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			Clipped1[p].a = 255.0f;
+#endif
 		}
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		Clipped1[0].a = 255.0f;
+#endif
 
 		THandle = geBitmap_GetTHandle(pBitmap);
 		assert(THandle);
@@ -4204,16 +4883,20 @@ static void RenderSkyThroughFrustum(World_SkyBox *SkyBox, geWorld_SkyBoxTData *S
 
 /* 10/17/2003 Wendell Buckner
      Bumpmapping for the World */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		    geBitmap_SetRenderFlags(pBitmap, &SkyFlags);
+#endif
 
-			RDriver->RenderWorldPoly(Clipped1, Length1, THandle, &TexInfo, NULL, SkyFlags);
+			Draw_WorldPoly(RDriver, Clipped1, Length1, THandle, &TexInfo, NULL, SkyFlags);
 		}
 	#else
 /* 10/17/2003 Wendell Buckner
      Bumpmapping for the World */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		geBitmap_SetRenderFlags(pBitmap, &SkyFlags);
+#endif
 
-		RDriver->RenderMiscTexturePoly(Clipped1, Length1, THandle, SkyFlags);
+		Draw_MiscPoly(RDriver, Clipped1, Length1, THandle, SkyFlags, GE_TRUE);
 	#endif
 
 	}
@@ -4257,13 +4940,25 @@ static void SetupSkyBoxFaceForScene(World_SkyBox *SkyBox, int32 Face, const geXF
 
   nFoo = Fi->NumPlanes;			// EVIL HACK
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if(nFoo == 5)							// EVIL HACK - 5 planes means far clip enabled
+	  nFoo = 4;								// EVIL HACK - leave my skybox alone!
+#else
 	if(nFoo > 4)							// EVIL HACK - 5 planes means far clip enabled
 	  nFoo = Fi->NumPlanes-1;								// EVIL HACK - leave my skybox alone!
+#endif
 
 	for (p=0; p< nFoo; p++, pFPlane++)
 	{
 		if (!Frustum_ClipToPlaneUV(pFPlane, pDest1, pDest2, pTex1, pTex2, Length1, &Length2))
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		{
+			AppLog(0, "Frustum_ClipToPlaneUV failed");
 			return;
+		}
+#else
+			return;
+#endif
 
 		if (pDest1 == Dest2)
 		{
@@ -4421,6 +5116,7 @@ geBoolean geWorld_BitmapListInit(geWorld *World)
 
 /* 10/15/2003 Wendell Buckner
     Bumpmapping for the World */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		do //Create Bump-map Loop...
 		{ 
 		 int BumpMapPixelFormatCount = 0;
@@ -4479,6 +5175,7 @@ geBoolean geWorld_BitmapListInit(geWorld *World)
 
 		}
 	    while(GE_FALSE); //Create Bump-map Loop...
+#endif
 
 	}
 
@@ -4667,6 +5364,7 @@ GENESISAPI geBoolean geWorld_BitmapIsVisible(geWorld *World, const geBitmap *Bit
 //	Returns the world geometry as a triangle list. You must free()
 //	the indices array yourself once you're done with it.
 //================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean geWorld_GetWorldGeometry(geWorld *World,
 							geVec3d **Verts, int *NumVerts,
 							long **Indices, long *NumIndices)
@@ -4712,3 +5410,4 @@ GENESISAPI geBoolean geWorld_GetWorldGeometry(geWorld *World,
 
 	return GE_TRUE;
 }
+#endif

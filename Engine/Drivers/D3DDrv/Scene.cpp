@@ -33,6 +33,7 @@
 #include "PCache.h"
 #include "D3D_Err.h"
 #include "THandle.h"
+#include "D3DState.h"
 
 //#define D3D_MANAGE_TEXTURES
 #define SUPER_FLUSH
@@ -43,7 +44,11 @@ uint32 CurrentLRU;
 
 // changed QD Shadows
 //BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, RECT *WorldRect)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, RECT *WorldRect)
+#else
 BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, BOOL ClearStencil, RECT *WorldRect)
+#endif
 // end change
 {
 	HRESULT	Result;
@@ -73,7 +78,7 @@ BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, BOOL ClearStencil, RECT *World
 		
 		D3DDRV.NumRenderedPolys = 0;
 		
-		Result = AppInfo.lpD3DDevice->BeginScene();
+		Result = Device_BeginScene();
 
 		if (Result != D3D_OK)
 		{
@@ -83,14 +88,20 @@ BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, BOOL ClearStencil, RECT *World
 
 		D3DBilinearFilter(D3DFILTER_LINEAR, D3DFILTER_LINEAR);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		D3DPolygonMode (D3DFILL_SOLID);
+#else
 #ifdef WIREFRAME
 		D3DPolygonMode (D3DFILL_WIREFRAME);
 #else
 		D3DPolygonMode (D3DFILL_SOLID);
 #endif
+#endif
 		
 		D3DZWriteEnable (TRUE);
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		D3DZEnable(TRUE);
+#endif
 		D3DZFunc(D3DCMP_LESSEQUAL);
 
 		D3DBlendFunc (D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA);
@@ -98,12 +109,12 @@ BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, BOOL ClearStencil, RECT *World
 
 		if (AppInfo.FogEnable)
 		{
-			AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
-			AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR , ((DWORD)AppInfo.FogR<<16)|((DWORD)AppInfo.FogG<<8)|(DWORD)AppInfo.FogB);
+			Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
+			Device_SetRenderState(D3DRENDERSTATE_FOGCOLOR , ((DWORD)AppInfo.FogR<<16)|((DWORD)AppInfo.FogG<<8)|(DWORD)AppInfo.FogB);
 		}
 		else
 		{
-			AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , FALSE);
+			Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , FALSE);
 		}
 	}
 
@@ -120,10 +131,12 @@ BOOL DRIVERCC EndScene(void)
 	if(AppInfo.RenderingIsOK)
 	{
 		// Flush everything one last time...
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		PCache_FlushWorldPolys();
 		PCache_FlushMiscPolys();
+#endif
 
-		Result = AppInfo.lpD3DDevice->EndScene();
+		Result = Device_EndScene();
 
 		if (Result != D3D_OK)
 		{
@@ -131,6 +144,9 @@ BOOL DRIVERCC EndScene(void)
 			return FALSE;
 		}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Device_FinishScene();
+#endif
 		if (!Main_ShowBackBuffer())
 			return FALSE;
 	}
@@ -156,14 +172,16 @@ BOOL DRIVERCC EndWorld(void)
 
 	if(AppInfo.RenderingIsOK)
 	{
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		PCache_FlushWorldPolys();
 		PCache_FlushMiscPolys();
+#endif
 
 		assert(AppInfo.lpD3DDevice);
 	#ifdef SUPER_FLUSH
-		AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
-		AppInfo.lpD3DDevice->EndScene();
-		AppInfo.lpD3DDevice->BeginScene();
+		Device_SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
+		Device_EndScene();
+		Device_BeginScene();
 	#endif
 
 	}
@@ -185,13 +203,15 @@ BOOL DRIVERCC EndMeshes(void)
 
 	if(AppInfo.RenderingIsOK)
 	{
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		PCache_FlushMiscPolys();
 		PCache_FlushWorldPolys();
+#endif
 
 	#ifdef SUPER_FLUSH
-		AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
-		AppInfo.lpD3DDevice->EndScene();
-		AppInfo.lpD3DDevice->BeginScene();
+		Device_SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
+		Device_EndScene();
+		Device_BeginScene();
 	#endif
 
 		GlobalMeshHack = FALSE;
@@ -211,13 +231,15 @@ BOOL DRIVERCC EndModels(void)
 
 	if(AppInfo.RenderingIsOK)
 	{
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		PCache_FlushWorldPolys();
 		PCache_FlushMiscPolys();
+#endif
 
 	#ifdef SUPER_FLUSH
-		AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
-		AppInfo.lpD3DDevice->EndScene();
-		AppInfo.lpD3DDevice->BeginScene();
+		Device_SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
+		Device_EndScene();
+		Device_BeginScene();
 	#endif
 
 	}
@@ -225,6 +247,7 @@ BOOL DRIVERCC EndModels(void)
 }
 
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 BOOL DRIVERCC BeginShadowVolumes(void)
 {
 	return TRUE;
@@ -234,6 +257,7 @@ BOOL DRIVERCC EndShadowVolumes(void)
 {
 	return TRUE;
 }
+#endif
 // end change
 
 

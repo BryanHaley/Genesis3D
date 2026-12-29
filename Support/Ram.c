@@ -137,7 +137,11 @@ return mem;
 
         do
         {
+#ifdef GENESIS_FDNY_BEHAVIOR
+            p = calloc(1, size);    // some code reads what it never set
+#else
             p = malloc(size);
+#endif
         } while ((p == NULL) && (geRam_DoCriticalCallback ()));
 
         return p;

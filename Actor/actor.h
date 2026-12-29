@@ -133,11 +133,13 @@ typedef struct geActor_Def geActor_Def;		// the deinition of an actor's geometry
 
 /*	01/13/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geActor_CreateTangentSpace(const geActor *A);
 
 /*	02/21/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
 GENESISAPI void GENESISCC geActor_DestroyTangentSpace(const geActor *A);
+#endif
 
 	// Create an 'empty' Actor Definition.
 GENESISAPI geActor_Def *GENESISCC geActor_DefCreate(void);
@@ -301,14 +303,32 @@ GENESISAPI void GENESISCC geActor_SetUserData(geActor *A, void *UserData);
 
 // GENESIS_PRIVATE_APIS
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	// Where the actor came from
+GENESISAPI const char *geActor_DefGetFilename(const geActor_Def *A);
+GENESISAPI void geActor_DefSetFilename(geActor_Def *A, const char *FileName);
+
+#if defined(GE_WORLD_H) || defined(GENESIS_H)
+GENESISAPI geBoolean GENESISCC geActor_RenderPrep( geActor *A, geWorld *World);
+GENESISAPI geBoolean GENESISCC geActor_Render(const geActor *A, geEngine *Engine, geWorld *World, geCamera *Camera, uint32 RenderFlags);
+#endif
+#endif
+
 #ifdef GE_WORLD_H
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	// Prepares the geActor for rendering and posing.  Call Once once the actor is fully created.
 	// Must be called prior to render/pose/setworldtransform 
 geBoolean GENESISCC geActor_RenderPrep( geActor *A, geWorld *World);
+#endif
 
 	// Draws the geActor.  (RenderPrep must be called first)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI geBoolean GENESISCC geActor_RenderThroughFrustum(const geActor *A, geEngine *Engine, geWorld *World, geCamera *Camera, Frustum_Info *FInfo, uint32 RenderFlags);
+#else
 geBoolean GENESISCC geActor_RenderThroughFrustum(const geActor *A, geEngine *Engine, geWorld *World, geCamera *Camera, Frustum_Info *FInfo);
+#endif
 // changed QD Clipping
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean GENESISCC geActor_Render(const geActor *A, geEngine *Engine, geWorld *World, geCamera *Camera, Frustum_Info *FInfo);
 // end change
 
@@ -317,6 +337,7 @@ geBoolean GENESISCC geActor_RenderShadowVolume(const geActor *A, geEngine *Engin
 											   geVec3d *Light, geFloat Radius, int LightType, geVec3d* Dir, geFloat Arc, geBoolean ZPass);
 
 void GENESISCC geActor_BodyGeometryNeedsUpdate(geActor *A);
+#endif
 // end change
 #endif
 
@@ -345,7 +366,9 @@ GENESISAPI void GENESISCC geActor_BlendPose(geActor *A, const geMotion *Motion, 
 
 GENESISAPI geBoolean GENESISCC geActor_GetBoneAttachment(const geActor *A, const char *BoneName, geXForm3d *Transform);
 GENESISAPI geBoolean GENESISCC geActor_SetBoneAttachment(geActor *A, const char *BoneName, geXForm3d *Transform);
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geActor_SetBoneGlobalAttachment(geActor *A, const char *BoneName, geXForm3d *Transform, geXForm3d *OffsetTransform);
+#endif
 
 // GENESIS_PRIVATE_APIS
 
@@ -414,8 +437,10 @@ GENESISAPI geBoolean GENESISCC geActor_SetShadow(geActor *A,
 						const char * BoneName);
 
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geActor_SetStencilShadow(geActor *A, 
 						geBoolean DoStencilShadow);
+#endif
 // end change
 
 //  Animation Cuing API:

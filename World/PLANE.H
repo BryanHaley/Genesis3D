@@ -26,6 +26,7 @@
 #include <Windows.h>
 
 #include "GBSPFile.h"
+#include "Vec3d.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,7 +45,35 @@ geBoolean GENESISCC Plane_SetGBSP(World_BSP *BSP);
 
 int32 GENESISCC Plane_FindLeaf(const geWorld *World, int32 Node, const geVec3d *POV);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+__inline geFloat GENESISCC Plane_PlaneDistanceFast(const GFX_Plane *Plane, const geVec3d *Point)
+{
+	geFloat	Dist, PDist;
+
+	PDist = Plane->Dist;
+
+	switch (Plane->Type)
+	{
+		case PLANE_X:
+			Dist = (Point->X - PDist);
+			break;
+		case PLANE_Y:
+			Dist = (Point->Y - PDist);
+			break;
+		case PLANE_Z:
+			Dist = (Point->Z - PDist);
+			break;
+	      
+		default:
+			Dist = geVec3d_DotProduct(Point, &Plane->Normal) - PDist;
+			break;
+	}
+
+	return Dist;
+}
+#else
 geFloat GENESISCC Plane_PlaneDistanceFast(const GFX_Plane *Plane, const geVec3d *Point);
+#endif
 geFloat GENESISCC Plane_FaceDistanceFast(const GFX_Face *Face, const geVec3d *Point);
 geFloat GENESISCC Plane_PlaneDistance(const GFX_Plane *Plane, const geVec3d *Point);
 void gePlane_SetFromVerts(GFX_Plane *Plane, const geVec3d *V1, const geVec3d *V2, const geVec3d *V3);

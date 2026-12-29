@@ -118,7 +118,9 @@ typedef struct
 	int32			NumVerts;
 } World_Cache;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static World_Cache		WorldCache;
+#endif
 
 #define PREP_WORLD_VERTS_NORMAL			1				// Prep verts as normal
 #define PREP_WORLD_VERTS_LMAP			2				// Prep verts as lightmaps
@@ -154,6 +156,7 @@ typedef struct
 	int32			NumVerts;
 } Misc_Cache;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static Misc_Cache		MiscCache;
 
 //====================================================================================
@@ -163,13 +166,16 @@ geBoolean World_PolyPrepVerts(World_Poly *pPoly, int32 PrepMode, int32 Stage1, i
 
 static BOOL RenderWorldPolys(int32 RenderMode);
 static BOOL ClearWorldCache(void);
-static int32 GetMipLevel(DRV_TLVertex *Verts, int32 NumVerts, geFloat ScaleU, geFloat ScaleV, int32 MaxMipLevel);
+#endif
+static int32 DRIVERCC GetMipLevel(DRV_TLVertex *Verts, int32 NumVerts, geFloat ScaleU, geFloat ScaleV, int32 MaxMipLevel);
 
 #include <Math.h>
+#include "D3DState.h"
 
 //====================================================================================
 //	PCache_InsertWorldPoly
 //====================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 BOOL PCache_InsertWorldPoly(DRV_TLVertex *Verts, int32 NumVerts, geRDriver_THandle *THandle, DRV_TexInfo *TexInfo, DRV_LInfo *LInfo, uint32 Flags)
 {
 	int32			Mip;
@@ -245,7 +251,11 @@ BOOL PCache_InsertWorldPoly(DRV_TLVertex *Verts, int32 NumVerts, geRDriver_THand
 		pD3DVerts->z = (1.0f - ZRecip);	// ZBUFFER
 		pD3DVerts->rhw = ZRecip;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if (AppInfo.FogEnable)
+#else
 		if (AppInfo.FogEnable && !(Flags & DRV_RENDER_POLY_NO_FOG)) // poly fog
+#endif
 		{
 			DWORD	FogVal;
 			geFloat	Val;
@@ -352,6 +362,7 @@ static void SortMiscPolysByHandle(void)
 	// Sort the polys
 	qsort(&MiscCache.SortedPolys, MiscCache.NumPolys, sizeof(MiscCache.SortedPolys[0]), MiscBitmapHandleComp);
 }
+#endif
 
 //=====================================================================================
 //	FillLMapSurface
@@ -531,7 +542,7 @@ extern uint32 CurrentLRU;
 //=====================================================================================
 //	SetupMipData
 //=====================================================================================
-geBoolean SetupMipData(THandle_MipData *MipData)
+static geBoolean SetupMipData(THandle_MipData *MipData)
 {
 	if (!MipData->Slot || D3DCache_SlotGetUserData(MipData->Slot) != MipData)
 	{
@@ -541,7 +552,7 @@ geBoolean SetupMipData(THandle_MipData *MipData)
 		D3DCache_SlotSetUserData(MipData->Slot, MipData);
 
 	#ifdef SUPER_FLUSH
-		AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
+		Device_SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
 	#endif
 
 		return GE_FALSE;
@@ -553,7 +564,7 @@ geBoolean SetupMipData(THandle_MipData *MipData)
 //=====================================================================================
 //	SetupLMap
 //=====================================================================================
-geBoolean SetupLMap(int32 Stage, DRV_LInfo *LInfo, int32 LNum, geBoolean Dynamic)
+static geBoolean SetupLMap(int32 Stage, DRV_LInfo *LInfo, int32 LNum, geBoolean Dynamic)
 {
 #ifdef D3D_MANAGE_TEXTURES
 	#ifdef USE_TPAGES
@@ -684,7 +695,7 @@ geBoolean SetupLMap(int32 Stage, DRV_LInfo *LInfo, int32 LNum, geBoolean Dynamic
 //=====================================================================================
 //	SetupTexture
 //=====================================================================================
-geBoolean SetupTexture(int32 Stage, geRDriver_THandle *THandle, int32 MipLevel)
+static geBoolean DRIVERCC SetupTexture(int32 Stage, geRDriver_THandle *THandle, int32 MipLevel)
 {
 #ifdef D3D_MANAGE_TEXTURES
 	D3DSetTexture(Stage, THandle->MipData[MipLevel].Texture);
@@ -736,6 +747,7 @@ geBoolean SetupTexture(int32 Stage, geRDriver_THandle *THandle, int32 MipLevel)
 //====================================================================================
 //	PCache_FlushMiscPolys
 //====================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 BOOL PCache_FlushMiscPolys(void)
 {
 	int32				i;
@@ -750,18 +762,18 @@ BOOL PCache_FlushMiscPolys(void)
 	// Set the render states
 	if (AppInfo.CanDoMultiTexture)
 	{
-		AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
-		AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
+		Device_SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_DISABLE );
+		Device_SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_DISABLE );
 		D3DSetTexture(1, NULL);		// Reset texture stage 1
 	}
 	
-	  AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0);
-	  AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-	  AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-	  AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-	  AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
-	  AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-	  AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
+	  Device_SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0);
+	  Device_SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
+	  Device_SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
+	  Device_SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+	  Device_SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
+	  Device_SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
+	  Device_SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
 	  D3DBlendFunc (D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA);
 	  D3DBlendEnable(TRUE);
 
@@ -790,13 +802,17 @@ BOOL PCache_FlushMiscPolys(void)
 		if (!SetupTexture(0, pPoly->THandle, pPoly->MipLevel))
 			return GE_FALSE;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		D3DTexturedPoly(&MiscCache.Verts[pPoly->FirstVert], pPoly->NumVerts);
+#else
 		if ( (pPoly->Flags & DRV_RENDER_POLY_NO_FOG) && AppInfo.FogEnable) // poly fog
-			AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , FALSE);
+			Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , FALSE);
 
 		D3DTexturedPoly(&MiscCache.Verts[pPoly->FirstVert], pPoly->NumVerts);
 
 		if ( (pPoly->Flags & DRV_RENDER_POLY_NO_FOG) && AppInfo.FogEnable) // poly fog
-			AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
+			Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
+#endif
 	}
 
 	// Turn z stuff back on...
@@ -807,9 +823,9 @@ BOOL PCache_FlushMiscPolys(void)
 	MiscCache.NumVerts = 0;
 
 #ifdef SUPER_FLUSH
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
-	AppInfo.lpD3DDevice->EndScene();
-	AppInfo.lpD3DDevice->BeginScene();
+	Device_SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
+	Device_EndScene();
+	Device_BeginScene();
 #endif
 
 	return TRUE;
@@ -884,7 +900,11 @@ BOOL PCache_InsertMiscPoly(DRV_TLVertex *Verts, int32 NumVerts, geRDriver_THandl
 
 		pD3DVerts->color = SAlpha | ((int32)pVerts->r<<16) | ((int32)pVerts->g<<8) | (int32)pVerts->b;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if (AppInfo.FogEnable)		// We might get hit on this first "if" but it should predict pretty well in the rest of the tight loop
+#else
 		if (AppInfo.FogEnable && !(Flags & DRV_RENDER_POLY_NO_FOG) ) // poly fog
+#endif
 		{
 			DWORD	FogVal;
 			geFloat	Val;
@@ -1085,6 +1105,7 @@ static void SortWorldPolysByHandle(void)
 	// Sort the polys
 	qsort(&WorldCache.SortedPolys, WorldCache.NumPolys, sizeof(WorldCache.SortedPolys[0]), BitmapHandleComp);
 }
+#endif
 
 #define TSTAGE_0			0
 #define TSTAGE_1			1
@@ -1094,6 +1115,7 @@ LPDIRECT3DTEXTURE2		OldTexture[8];
 //====================================================================================
 //	RenderWorldPolys
 //====================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static BOOL RenderWorldPolys(int32 RenderMode)
 {
 	World_Poly			*pPoly;
@@ -1107,7 +1129,7 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 	{	
 		case RENDER_WORLD_POLYS_NORMAL:
 		{
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0 );
+			Device_SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0 );
 
 			// Set the default state for the normal poly render mode for the world
 			D3DBlendEnable(TRUE);
@@ -1138,7 +1160,7 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 		
 		case RENDER_WORLD_POLYS_LMAP:
 		{
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0);
+			Device_SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0);
 
 			D3DTexWrap(0, FALSE);
 
@@ -1166,7 +1188,7 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 				
 				if (pPoly->LInfo->RGBLight[1])
 				{
-					AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE, FALSE);
+					Device_SetRenderState(D3DRENDERSTATE_FOGENABLE, FALSE);
 
 					D3DBlendFunc (D3DBLEND_ONE, D3DBLEND_ONE);				// Change to a fog state
 
@@ -1182,7 +1204,7 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 					D3DBlendFunc (D3DBLEND_DESTCOLOR, D3DBLEND_ZERO);		// Restore state
 
 					if (AppInfo.FogEnable)
-						AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
+						Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
 				}
 			}
 			break;
@@ -1191,22 +1213,22 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 		case RENDER_WORLD_POLYS_SINGLE_PASS:
 		{
 			// Setup texture stage states
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0 );
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
+			Device_SetTextureStageState( 0, D3DTSS_TEXCOORDINDEX, 0 );
+			Device_SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
+			Device_SetTextureStageState( 0, D3DTSS_COLORARG2, D3DTA_DIFFUSE );
+			Device_SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+			Device_SetTextureStageState( 0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE );
+			Device_SetTextureStageState( 0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE );
+			Device_SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
 									 
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_TEXCOORDINDEX, 1 );
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLORARG1, D3DTA_TEXTURE );
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLORARG2, D3DTA_CURRENT ); 
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE );
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAARG2, D3DTA_CURRENT );
-			//AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2 );
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_MODULATE );
+			Device_SetTextureStageState( 1, D3DTSS_TEXCOORDINDEX, 1 );
+			Device_SetTextureStageState( 1, D3DTSS_COLORARG1, D3DTA_TEXTURE );
+			Device_SetTextureStageState( 1, D3DTSS_COLORARG2, D3DTA_CURRENT ); 
+			Device_SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+			Device_SetTextureStageState( 1, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE );
+			Device_SetTextureStageState( 1, D3DTSS_ALPHAARG2, D3DTA_CURRENT );
+			//Device_SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2 );
+			Device_SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_MODULATE );
 
 			// Setup frame buffer blend modes
 			D3DBlendEnable(TRUE);
@@ -1252,14 +1274,18 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 				// Prep the verts for a lightmap and texture map
 				World_PolyPrepVerts(pPoly, PREP_WORLD_VERTS_SINGLE_PASS, TSTAGE_0, TSTAGE_1);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				D3DTexturedPoly(&WorldCache.Verts[pPoly->FirstVert], pPoly->NumVerts);
+#else
 				if ( (pPoly->Flags & DRV_RENDER_POLY_NO_FOG) && AppInfo.FogEnable) // poly fog
-						AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , FALSE);
+						Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , FALSE);
 
 				// Draw the texture
 				D3DTexturedPoly(&WorldCache.Verts[pPoly->FirstVert], pPoly->NumVerts);
 
 				if ( (pPoly->Flags & DRV_RENDER_POLY_NO_FOG) && AppInfo.FogEnable) // poly fog
-						AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
+						Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
+#endif
 
 				// Render any fog maps
 				if (pPoly->LInfo->RGBLight[1])
@@ -1267,13 +1293,13 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 					D3DBlendFunc (D3DBLEND_ONE, D3DBLEND_ONE);				// Change to a fog state
 
 				#if (TSTAGE_0 == 0)
-					AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-					AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+					Device_SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+					Device_SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 
-					AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+					Device_SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
 				#else
-					AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_DISABLE );
-					AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE );
+					Device_SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_DISABLE );
+					Device_SetTextureStageState( 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE );
 				#endif
 
 					// For some reason, some cards can't upload data to the same texture twice, and have it take.
@@ -1287,13 +1313,13 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 	
 					// Restore states to the last state before fag map
 				#if (TSTAGE_0 == 0)
-					AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-					AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
+					Device_SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+					Device_SetTextureStageState( 0, D3DTSS_ALPHAOP,   D3DTOP_MODULATE);
 	
-					AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+					Device_SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE );
 				#else
-					AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE );
-					AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2 );
+					Device_SetTextureStageState( 1, D3DTSS_COLOROP,   D3DTOP_MODULATE );
+					Device_SetTextureStageState( 1, D3DTSS_ALPHAOP,   D3DTOP_SELECTARG2 );
 				#endif
 
 					D3DBlendFunc (D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA);
@@ -1304,11 +1330,11 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 			
 			// Setup for any non-lightmaped faces faces, turn tmu1 off
 		#if (TSTAGE_0 == 0)
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-			AppInfo.lpD3DDevice->SetTextureStageState( 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+			Device_SetTextureStageState( 1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+			Device_SetTextureStageState( 1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 		#else
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
-			AppInfo.lpD3DDevice->SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
+			Device_SetTextureStageState( 0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+			Device_SetTextureStageState( 0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG2);
 		#endif
 
 			// Render all the faces without lightmaps
@@ -1329,14 +1355,18 @@ static BOOL RenderWorldPolys(int32 RenderMode)
 				// Prep verts as if there was no lightmap
 				World_PolyPrepVerts(pPoly, PREP_WORLD_VERTS_NORMAL, TSTAGE_0, TSTAGE_1);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				D3DTexturedPoly(&WorldCache.Verts[pPoly->FirstVert], pPoly->NumVerts);
+#else
 				if ( (pPoly->Flags & DRV_RENDER_POLY_NO_FOG) && AppInfo.FogEnable) // poly fog
-						AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , FALSE);
+						Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , FALSE);
 
 				// Draw the texture
 				D3DTexturedPoly(&WorldCache.Verts[pPoly->FirstVert], pPoly->NumVerts);
 
 				if ( (pPoly->Flags & DRV_RENDER_POLY_NO_FOG) && AppInfo.FogEnable) // poly fog
-					AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
+					Device_SetRenderState(D3DRENDERSTATE_FOGENABLE , TRUE);
+#endif
 			}
 
 			break;						 
@@ -1373,11 +1403,12 @@ BOOL PCache_Reset(void)
 
 	return TRUE;
 }
+#endif
 
 //====================================================================================
 //	GetMipLevel
 //====================================================================================
-static int32 GetMipLevel(DRV_TLVertex *Verts, int32 NumVerts, geFloat ScaleU, geFloat ScaleV, int32 MaxMipLevel)
+static int32 DRIVERCC GetMipLevel(DRV_TLVertex *Verts, int32 NumVerts, geFloat ScaleU, geFloat ScaleV, int32 MaxMipLevel)
 {
 	int32		Mip;
 
@@ -1461,3 +1492,498 @@ static int32 GetMipLevel(DRV_TLVertex *Verts, int32 NumVerts, geFloat ScaleU, ge
 
 	return Mip;
 }
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//====================================================================================
+//	FDNY's version draws each polygon when it comes. The engine has sorted them: see PolyQueue
+//====================================================================================
+#define MAX_POLY_VERTS		512
+
+typedef struct
+{
+	geRDriver_THandle	*THandle;
+	DRV_LInfo			*LInfo;
+	uint32				Flags;
+	geFloat				ShiftU;
+	geFloat				ShiftV;
+	geFloat				ScaleU;
+	geFloat				ScaleV;
+	int32				MipLevel;
+	int32				NumVerts;
+	PCache_Vert			Verts[MAX_POLY_VERTS];
+	PCache_TVert		TVerts[MAX_POLY_VERTS];		// Original uv
+} Current_Poly;
+
+static D3DTLVERTEX		GouraudVerts[MAX_POLY_VERTS];
+static PCache_Vert		MiscVerts[MAX_POLY_VERTS];
+static Current_Poly		WorldPoly;
+
+// The texture, times the vertices' colors
+static __forceinline void SetupTextureStage(void)
+{
+	Device_SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+	Device_SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	Device_SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+	Device_SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	Device_SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+	Device_SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+	Device_SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+}
+
+// The lightmap, times that
+static __forceinline void SetupLightmapStage(void)
+{
+	Device_SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1);
+	Device_SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	Device_SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
+	Device_SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	Device_SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+	Device_SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+	Device_SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+}
+
+static __forceinline void DisableLightmapStage(void)
+{
+	Device_SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+	Device_SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+}
+
+// How much of a vertex shows through the fog goes in the alpha of its specular color
+static __forceinline void SetFog(DWORD *Specular, geFloat z)
+{
+	if (AppInfo.FogEnable)
+	{
+		DWORD	FogVal;
+		geFloat	Val;
+
+		Val = z;
+		if (Val > AppInfo.FogEnd)
+			Val = AppInfo.FogEnd;
+
+		FogVal = (DWORD)((AppInfo.FogEnd-Val)/(AppInfo.FogEnd-AppInfo.FogStart)*255.0f);
+		if (FogVal > 255)
+			FogVal = 255;
+		*Specular = FogVal<<24;
+	}
+	else
+		*Specular = 0;
+}
+
+static geBoolean PrepTexture(Current_Poly *Poly)
+{
+	geFloat		InvScale;
+	PCache_Vert	*pVert;
+	PCache_TVert	*pTVert;
+	int32		i;
+
+	InvScale = 1.0f / (geFloat)(1<<Poly->THandle->Log);
+
+	pVert = Poly->Verts;
+	pTVert = Poly->TVerts;
+
+	for (i=0; i<Poly->NumVerts; i++)
+	{
+		geFloat	u = pTVert->u*Poly->ScaleU + Poly->ShiftU;
+		geFloat	v = pTVert->v*Poly->ScaleV + Poly->ShiftV;
+
+		pVert->uv[0].u = u*InvScale;
+		pVert->uv[0].v = v*InvScale;
+		pVert->color = pTVert->Color;
+
+		pTVert++;
+		pVert++;
+	}
+	return GE_TRUE;
+}
+
+static geBoolean PrepLightmap(Current_Poly *Poly)
+{
+	PCache_Vert	*pVert;
+	PCache_TVert	*pTVert;
+	geFloat		InvScale, ShiftU, ShiftV;
+	int32		i;
+
+	if (Poly->LInfo)
+	{
+		ShiftU = (geFloat)-Poly->LInfo->MinU + 8.0f;
+		ShiftV = (geFloat)-Poly->LInfo->MinV + 8.0f;
+		InvScale = 1.0f / (geFloat)((1<<Poly->LInfo->THandle->Log)<<4);
+
+		pVert = Poly->Verts;
+		pTVert = Poly->TVerts;
+
+		for (i=0; i<Poly->NumVerts; i++)
+		{
+			geFloat	u = pTVert->u + ShiftU;
+			geFloat	v = pTVert->v + ShiftV;
+
+			pVert->uv[0].u = u*InvScale;
+			pVert->uv[0].v = v*InvScale;
+			pVert->color = 0xffffffff;
+
+			pTVert++;
+			pVert++;
+		}
+	}
+	return GE_TRUE;
+}
+
+// Draws the texture, then the lightmap over it, then its fog
+static geBoolean RenderTwoPasses(Current_Poly *Poly)
+{
+	BOOL	Dynamic;
+
+	if (!AppInfo.RenderingIsOK)
+		return GE_TRUE;
+
+	SetupTextureStage();
+	DisableLightmapStage();
+	D3DSetTexture(1, NULL);
+
+	if (!SetupTexture(0, Poly->THandle, Poly->MipLevel))
+		return GE_FALSE;
+
+	PrepTexture(Poly);
+	D3DTexturedPoly(Poly->Verts, Poly->NumVerts);
+
+	if (Poly->LInfo)
+	{
+		D3DTexWrap(0, FALSE);
+		D3DBlendEnable(TRUE);
+		D3DBlendFunc(D3DBLEND_ZERO, D3DBLEND_SRCCOLOR);
+
+		Dynamic = 0;
+		D3DDRV.SetupLightmap(Poly->LInfo, &Dynamic);
+
+		if (!SetupLMap(0, Poly->LInfo, 0, Dynamic))
+			return GE_FALSE;
+
+		PrepLightmap(Poly);
+		D3DTexturedPoly(Poly->Verts, Poly->NumVerts);
+
+		if (Poly->LInfo->RGBLight[1])
+		{
+			Device_SetRenderState(D3DRENDERSTATE_FOGENABLE, FALSE);
+			D3DBlendFunc(D3DBLEND_ONE, D3DBLEND_ONE);
+
+			// Fog maps use a different slot than the lightmap was using: some cards can't upload to one twice
+			Poly->LInfo->THandle->MipData[0].Slot = NULL;
+
+			if (!SetupLMap(0, Poly->LInfo, 1, 1))
+				return GE_FALSE;
+
+			D3DTexturedPoly(Poly->Verts, Poly->NumVerts);
+			D3DBlendFunc(D3DBLEND_DESTCOLOR, D3DBLEND_ZERO);
+
+			if (AppInfo.FogEnable)
+				Device_SetRenderState(D3DRENDERSTATE_FOGENABLE, TRUE);
+		}
+	}
+	return GE_TRUE;
+}
+
+static geBoolean PrepBoth(Current_Poly *Poly)
+{
+	geFloat		InvScale, InvLScale, ShiftU, ShiftV;
+	PCache_Vert	*pVert;
+	PCache_TVert	*pTVert;
+	int32		i;
+
+	InvScale = 1.0f / (geFloat)(1<<Poly->THandle->Log);
+	ShiftU = (geFloat)-Poly->LInfo->MinU + 8.0f;
+	ShiftV = (geFloat)-Poly->LInfo->MinV + 8.0f;
+	InvLScale = 1.0f / (geFloat)((1<<Poly->LInfo->THandle->Log)<<4);
+
+	pVert = Poly->Verts;
+	pTVert = Poly->TVerts;
+
+	for (i=0; i<Poly->NumVerts; i++)
+	{
+		geFloat	u = pTVert->u*Poly->ScaleU + Poly->ShiftU;
+		geFloat	v = pTVert->v*Poly->ScaleV + Poly->ShiftV;
+
+		pVert->uv[0].u = u*InvScale;
+		pVert->uv[0].v = v*InvScale;
+
+		u = pTVert->u + ShiftU;
+		v = pTVert->v + ShiftV;
+		pVert->uv[1].u = u*InvLScale;
+		pVert->uv[1].v = v*InvLScale;
+
+		pVert->color = pTVert->Color;
+
+		pTVert++;
+		pVert++;
+	}
+	return GE_TRUE;
+}
+
+// Draws the texture and the lightmap at once, then its fog
+static geBoolean RenderSinglePass(Current_Poly *Poly)
+{
+	BOOL	Dynamic;
+
+	if (!AppInfo.RenderingIsOK)
+		return GE_TRUE;
+
+	SetupTextureStage();
+	Dynamic = 0;
+
+	if (!Poly->LInfo)
+	{
+		DisableLightmapStage();
+		D3DSetTexture(1, NULL);
+
+		if (!SetupTexture(0, Poly->THandle, Poly->MipLevel))
+			return GE_FALSE;
+
+		PrepTexture(Poly);
+		D3DTexturedPoly(Poly->Verts, Poly->NumVerts);
+		return GE_TRUE;
+	}
+
+	SetupLightmapStage();
+	D3DTexWrap(1, FALSE);
+
+	if (!SetupTexture(0, Poly->THandle, Poly->MipLevel))
+		return GE_FALSE;
+
+	D3DDRV.SetupLightmap(Poly->LInfo, &Dynamic);
+
+	if (!SetupLMap(1, Poly->LInfo, 0, Dynamic))
+		return GE_FALSE;
+
+	PrepBoth(Poly);
+	D3DTexturedPoly(Poly->Verts, Poly->NumVerts);
+
+	if (Poly->LInfo->RGBLight[1])
+	{
+		D3DBlendFunc(D3DBLEND_ONE, D3DBLEND_ONE);
+
+		// Only the fog map
+		Device_SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG2);
+		Device_SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+		Device_SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+
+		Poly->LInfo->THandle->MipData[0].Slot = NULL;
+
+		if (!SetupLMap(1, Poly->LInfo, 1, 1))
+			return GE_FALSE;
+
+		D3DTexturedPoly(Poly->Verts, Poly->NumVerts);
+	}
+
+	DisableLightmapStage();
+	return GE_TRUE;
+}
+
+static void SetupFlags(uint32 Flags)
+{
+	if (Flags & (DRV_RENDER_ALPHA|DRV_RENDER_BLEND|DRV_RENDER_ADD))
+	{
+		D3DBlendEnable(TRUE);
+		if (Flags & DRV_RENDER_ADD)
+			D3DBlendFunc(D3DBLEND_SRCALPHA, D3DBLEND_ONE);
+		else
+			D3DBlendFunc(D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA);
+	}
+	else
+		D3DBlendEnable(FALSE);
+
+	if (Flags & DRV_RENDER_NO_FILTER)
+		Device_SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_POINT);
+	else
+		Device_SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTFG_LINEAR);
+
+	if (Flags & DRV_RENDER_NO_ZMASK)
+		D3DZEnable(FALSE);
+	else
+		D3DZEnable(TRUE);
+
+	if (Flags & DRV_RENDER_NO_ZWRITE)
+		D3DZWriteEnable(FALSE);
+	else
+		D3DZWriteEnable(TRUE);
+
+	if (Flags & DRV_RENDER_CLAMP_UV)
+		D3DTexWrap(0, FALSE);
+	else
+		D3DTexWrap(0, TRUE);
+}
+
+geBoolean DRIVERCC RenderGouraudPoly(DRV_TLVertex *Pnts, int32 NumPoints, uint32 Flags)
+{
+	DRV_TLVertex	*pPnts;
+	D3DTLVERTEX		*pD3DPnts;
+	geFloat			ZRecip;
+	int32			i;
+
+	if (!AppInfo.RenderingIsOK)
+		return GE_TRUE;
+
+	if (NumPoints > MAX_POLY_VERTS)
+		return GE_FALSE;
+
+	SetupFlags(Flags);
+	SetupTextureStage();
+	D3DSetTexture(0, NULL);
+	DisableLightmapStage();
+	D3DSetTexture(1, NULL);
+
+	pPnts = Pnts;
+	pD3DPnts = GouraudVerts;
+
+	for (i=NumPoints; i>0; i--)
+	{
+		ZRecip = 1.0f/pPnts->z;
+
+		pD3DPnts->sx = pPnts->x;
+		pD3DPnts->sy = pPnts->y;
+		pD3DPnts->sz = 1.0f - ZRecip;		// ZBUFFER
+		pD3DPnts->rhw = ZRecip;
+		pD3DPnts->color = ((uint32)pPnts->r<<16) | ((uint32)pPnts->a<<24) | ((uint32)pPnts->g<<8) | (uint32)pPnts->b;
+		SetFog(&pD3DPnts->specular, pPnts->z);
+
+		pPnts++;
+		pD3DPnts++;
+	}
+
+	D3DTexturedPolyOld(GouraudVerts, NumPoints);
+	return GE_TRUE;
+}
+
+geBoolean DRIVERCC RenderMiscTexturePoly(DRV_TLVertex *Pnts, int32 NumPoints, geRDriver_THandle *THandle, uint32 Flags)
+{
+	DRV_TLVertex	*pPnts;
+	PCache_Vert		*pD3DPnts;
+	geFloat			ZRecip, ScaleU, ScaleV, InvScale, u, v;
+	int32			i, MipLevel;
+
+	if (!AppInfo.RenderingIsOK)
+		return GE_TRUE;
+
+	if (NumPoints > MAX_POLY_VERTS)
+		return GE_FALSE;
+
+	if (!THandle_CheckCache())
+		return GE_FALSE;
+
+	SetupFlags(Flags);
+	SetupTextureStage();
+	DisableLightmapStage();
+	D3DSetTexture(1, NULL);
+
+	MipLevel = GetMipLevel(Pnts, NumPoints, (geFloat)THandle->Width, (geFloat)THandle->Height, THandle->NumMipLevels-1);
+
+	InvScale = 1.0f / (geFloat)(1<<THandle->Log);
+	ScaleU = (geFloat)THandle->Width*InvScale;
+	ScaleV = (geFloat)THandle->Height*InvScale;
+
+	pPnts = Pnts;
+	pD3DPnts = MiscVerts;
+
+	for (i=0; i<NumPoints; i++)
+	{
+		ZRecip = 1.0f/pPnts->z;
+
+		pD3DPnts->x = pPnts->x;
+		pD3DPnts->y = pPnts->y;
+		pD3DPnts->z = 1.0f - ZRecip;		// ZBUFFER
+		pD3DPnts->rhw = ZRecip;
+		u = pPnts->u*ScaleU;
+		v = pPnts->v*ScaleV;
+		pD3DPnts->uv[0].u = u;
+		pD3DPnts->uv[0].v = v;
+		if (Flags & DRV_RENDER_ALPHA)
+			pD3DPnts->color = ((uint32)Pnts->a<<24) | ((uint32)pPnts->r<<16) | ((uint32)pPnts->g<<8) | (uint32)pPnts->b;
+		else
+			pD3DPnts->color = (255<<24) | ((uint32)pPnts->r<<16) | ((uint32)pPnts->g<<8) | (uint32)pPnts->b;
+
+		if (!(Flags & DRV_RENDER_ADD) && !(Flags & DRV_RENDER_NO_FOG))
+			SetFog(&pD3DPnts->specular, pPnts->z);
+		else
+			pD3DPnts->specular = 0xffffffff;
+
+		pPnts++;
+		pD3DPnts++;
+	}
+
+	if (!SetupTexture(0, THandle, MipLevel))
+		return GE_FALSE;
+
+	D3DTexturedPoly(MiscVerts, NumPoints);
+	return GE_TRUE;
+}
+
+geBoolean DRIVERCC RenderWorldPoly(DRV_TLVertex *Pnts, int32 NumPoints, geRDriver_THandle *THandle, DRV_TexInfo *TexInfo, DRV_LInfo *LInfo, uint32 Flags)
+{
+	DRV_TLVertex	*pPnts;
+	PCache_Vert		*pD3DPnts;
+	PCache_TVert	*pTPnts;
+	geFloat			ZRecip, ScaleU, ScaleV;
+	int32			i;
+
+	if (!AppInfo.RenderingIsOK)
+		return GE_TRUE;
+
+	if (NumPoints > MAX_POLY_VERTS)
+		return GE_FALSE;
+
+	SetupFlags(Flags);
+	D3DDRV.NumRenderedPolys++;
+
+	ScaleU = 1.0f / TexInfo->DrawScaleU;
+	ScaleV = 1.0f / TexInfo->DrawScaleV;
+
+	WorldPoly.THandle = THandle;
+	WorldPoly.LInfo = LInfo;
+	WorldPoly.Flags = Flags;
+	WorldPoly.NumVerts = NumPoints;
+	WorldPoly.ShiftU = TexInfo->ShiftU;
+	WorldPoly.ShiftV = TexInfo->ShiftV;
+	WorldPoly.ScaleU = ScaleU;
+	WorldPoly.ScaleV = ScaleV;
+	WorldPoly.MipLevel = GetMipLevel(Pnts, NumPoints, ScaleU, ScaleV, THandle->NumMipLevels-1);
+
+	pPnts = Pnts;
+	pD3DPnts = WorldPoly.Verts;
+	pTPnts = WorldPoly.TVerts;
+
+	for (i=NumPoints; i>0; i--)
+	{
+		ZRecip = 1.0f/pPnts->z;
+
+		pD3DPnts->x = pPnts->x;
+		pD3DPnts->y = pPnts->y;
+		pD3DPnts->z = 1.0f - ZRecip;		// ZBUFFER
+		pD3DPnts->rhw = ZRecip;
+		SetFog(&pD3DPnts->specular, pPnts->z);
+
+		pTPnts->u = pPnts->u;
+		pTPnts->v = pPnts->v;
+		if (Flags & DRV_RENDER_ALPHA)
+			pTPnts->Color = ((uint32)pPnts->a<<24) | ((uint32)pPnts->r<<16) | ((uint32)pPnts->g<<8) | (uint32)pPnts->b;
+		else
+			pTPnts->Color = (255<<24) | ((uint32)pPnts->r<<16) | ((uint32)pPnts->g<<8) | (uint32)pPnts->b;
+
+		pTPnts++;
+		pPnts++;
+		pD3DPnts++;
+	}
+
+	if (!THandle_CheckCache())
+		return GE_FALSE;
+
+	if (AppInfo.CanDoMultiTexture)
+	{
+		if (Flags & DRV_RENDER_BLEND)
+			WorldPoly.LInfo = NULL;
+
+		RenderSinglePass(&WorldPoly);
+	}
+	else if (!RenderTwoPasses(&WorldPoly))
+		return GE_FALSE;
+
+	return GE_TRUE;
+}
+#endif

@@ -48,6 +48,7 @@
 
 /*	02/18/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean GENESISCC geBody_GetMaterialByName(const geBody *B, const char *FindMaterialName, int *MaterialIndex,
 										const char **MaterialName,
 										geBitmap **Bitmap, geFloat *Red, geFloat *Green, geFloat *Blue);
@@ -499,6 +500,7 @@ geBitmap * GENESISCC geBody_GetBumpMapAltByName(const geBody *B, const char *Bum
 
  return BumpBmpAlt;
 }
+#endif
 
 //****************************************************************************************
 
@@ -630,7 +632,9 @@ static geBody *GENESISCC geBody_CreateNull(void)
 
 /*	01/13/2004 Wendell Buckner                                                          */ 
 /*   DOT3 BUMPMAPPING                                                                   */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
     B->XSkinTangentSpace = NULL;
+#endif
 
 	return B;
 }
@@ -1602,6 +1606,9 @@ geBody *GENESISCC geBody_CreateFromFile(geVFile *pFile)
 
 
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI
+#endif
 geBoolean GENESISCC geBody_WriteGeometry(const geBody *B,geVFile *pFile)
 {
 	uint32 u;

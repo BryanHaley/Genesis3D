@@ -125,7 +125,9 @@ const geBodyInst_Geometry *GENESISCC geBodyInst_GetGeometry(
 
 /*	01/08/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 void GENESISCC geBodyInst_SetVertexColorDot3( geVec3d LightPosition, const geXForm3d *Mdl2WldXFA, const geBodyInst *BI, int16 VertexIndex, geFloat *ColorDot3, int16 LightType, geBoolean *Reset );
+#endif
 
 #ifdef __cplusplus
 }

@@ -98,8 +98,10 @@ geBoolean User_RenderPolyList(gePoly *PolyList);
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean User_RenderTLPoly (gePoly *Poly);
 geBoolean User_RenderPoly (gePoly *Poly);
+#endif
 
 GENESISAPI	gePoly *geWorld_AddPolyOnce(	geWorld *World, 
 										GE_LVertex *Verts, 

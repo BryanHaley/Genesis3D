@@ -347,7 +347,11 @@ static	geBoolean	GENESISCC FSMemory_Seek(void *Handle, int Where, geVFile_Whence
 			return GE_FALSE;
 // changed QD
 //		File->Position = File->Size - Where;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		File->Position = File->Size - Where;
+#else
 		File->Position = File->Size + Where;
+#endif
 		break;
 
 	case	GE_VFILE_SEEKSET:

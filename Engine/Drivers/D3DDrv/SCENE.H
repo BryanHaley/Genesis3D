@@ -35,7 +35,11 @@ extern int32 RenderMode;
 
 // changed QD Shadows
 //BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, RECT *WorldRect);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, RECT *WorldRect);
+#else
 BOOL DRIVERCC BeginScene(BOOL Clear, BOOL ClearZ, BOOL ClearStencil, RECT *WorldRect);
+#endif
 // end change
 BOOL DRIVERCC EndScene(void);
 BOOL DRIVERCC BeginWorld(void);
@@ -45,8 +49,10 @@ BOOL DRIVERCC EndMeshes(void);
 BOOL DRIVERCC BeginModels(void);
 BOOL DRIVERCC EndModels(void);
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 BOOL DRIVERCC BeginShadowVolumes(void);// {return TRUE;}
 BOOL DRIVERCC EndShadowVolumes(void);// {return TRUE;}
+#endif
 // end change
 
 #endif

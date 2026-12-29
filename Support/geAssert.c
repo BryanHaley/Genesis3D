@@ -41,11 +41,15 @@ geAssertCallbackFn *geSetAssertCallback( geAssertCallbackFn *newAssertCallback )
 void geAssertDefault( void *exp, void *file, unsigned line )
 {
 #ifdef _DEBUG
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	_assert( exp, file, line );
+#else
 	#if _MSC_VER > 1200
 		_wassert(exp, file, line);
 	#else
 		_assert(exp, file, line);
 	#endif
+#endif
 #endif
 }
 

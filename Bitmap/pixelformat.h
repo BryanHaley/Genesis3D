@@ -60,9 +60,11 @@ typedef enum		// all supported formats (including shifts)
 
 /* 03/30/2003 Wendell Buckner
     BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	GE_PIXELFORMAT_16BIT_88_UV,
 	GE_PIXELFORMAT_16BIT_556_UVL,
 	GE_PIXELFORMAT_24BIT_888_UVL,
+#endif
 
 	GE_PIXELFORMAT_COUNT
 } gePixelFormat;

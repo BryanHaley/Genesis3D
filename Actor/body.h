@@ -133,6 +133,10 @@ GENESISAPI geBoolean GENESISCC geBody_GetBoneByName(const geBody* B,
 	geXForm3d* Attachment,
 	int* pParentBoneIndex);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI geBoolean GENESISCC geBody_WriteToFile(const geBody *B, geVFile *pFile);
+GENESISAPI geBody  *GENESISCC  geBody_CreateFromFile(geVFile *pFile);
+#else
 GENESISAPI geBoolean GENESISCC geBody_WriteToFile(const geBody *B, geVFile *pFile);
 GENESISAPI geBody  *GENESISCC  geBody_CreateFromFile(geVFile *pFile);
 
@@ -154,6 +158,7 @@ GENESISAPI geBoolean GENESISCC geBody_CreateBumpmapByNameDot3(const geBody *B, c
     DOT3 BUMPMAPPING */
 GENESISAPI geBoolean GENESISCC geBody_CreateTangentSpace( const geBody *B );
 GENESISAPI void GENESISCC geBody_SetVertexColorDot3( geVec3d LightPosition, const geXForm3d *Mdl2WldXFA, const geBody *B, int16 VertexIndex, geFloat *ColorDot3, int16 LightType, geBoolean *Reset );
+#endif
 
 #ifdef __cplusplus
 }

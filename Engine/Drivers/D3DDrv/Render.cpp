@@ -33,9 +33,12 @@
 #include "THandle.h"
 
 #include "PCache.h"
+#include "D3DState.h"
 
 #define SNAP_VERT(v)  ( ( v )  = ( geFloat )( ( long )( ( v ) * 16 ) ) / 16.0f )
 
+// FDNY's are in PCache.cpp
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean DRIVERCC RenderGouraudPoly(DRV_TLVertex *Pnts, int32 NumPoints, uint32 Flags)
 {
 	int32			i;
@@ -61,6 +64,7 @@ geBoolean DRIVERCC RenderGouraudPoly(DRV_TLVertex *Pnts, int32 NumPoints, uint32
 
 	D3DSetTexture(0, NULL);
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	if(Flags & DRV_RENDER_NO_ZMASK)		// We are assuming that this is not going to change all that much
 		D3DZEnable(FALSE);
 	else
@@ -70,6 +74,7 @@ geBoolean DRIVERCC RenderGouraudPoly(DRV_TLVertex *Pnts, int32 NumPoints, uint32
 		D3DZWriteEnable(FALSE);	
 	else
 		D3DZWriteEnable(TRUE);
+#endif
 	
 	int32 SAlpha = (int32)Alpha<<24;
 	pPnts = Pnts;
@@ -84,7 +89,11 @@ geBoolean DRIVERCC RenderGouraudPoly(DRV_TLVertex *Pnts, int32 NumPoints, uint32
 		pD3DPnts->rhw = ZRecip;
 		pD3DPnts->color = SAlpha | ((int32)pPnts->r<<16) | ((int32)pPnts->g<<8) | (int32)pPnts->b;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if (AppInfo.FogEnable)
+#else
 		if (AppInfo.FogEnable && !(Flags & DRV_RENDER_POLY_NO_FOG)) // poly fog
+#endif
 		{
 			DWORD	FogVal;
 			geFloat	Val;
@@ -113,14 +122,16 @@ geBoolean DRIVERCC RenderGouraudPoly(DRV_TLVertex *Pnts, int32 NumPoints, uint32
 	D3DTexturedPolyOld(D3DPnts, NumPoints);
 
 	// Turn z stuff back on...
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	D3DZWriteEnable (TRUE);
 	D3DZEnable(TRUE);
+#endif
 
 	if (Flags & DRV_RENDER_FLUSH)
 	{
-		AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
-		AppInfo.lpD3DDevice->EndScene();
-		AppInfo.lpD3DDevice->BeginScene();
+		Device_SetRenderState(D3DRENDERSTATE_FLUSHBATCH, 0);
+		Device_EndScene();
+		Device_BeginScene();
 	}
 
 	return TRUE;
@@ -248,7 +259,9 @@ geBoolean DRIVERCC RenderMiscTexturePoly(DRV_TLVertex *Pnts, int32 NumPoints, ge
 	return TRUE;
 }
 
+#endif
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean DRIVERCC RenderStencilPoly(DRV_XYZVertex *Pnts, int32 NumPoints, uint32 Flags)
 {
 	return GE_TRUE;
@@ -258,6 +271,7 @@ geBoolean DRIVERCC DrawShadowPoly(geFloat r, geFloat g, geFloat b, geFloat a)
 {
 	return GE_TRUE;
 }
+#endif
 // end change
 
 geBoolean DRIVERCC DrawDecal(geRDriver_THandle *THandle, RECT *SRect, int32 x, int32 y)

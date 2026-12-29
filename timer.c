@@ -23,10 +23,14 @@
 #include "timer.h"
 
 // changed QD - port to VS8: stdout is not a constant anymore
+#ifdef GENESIS_FDNY_MATCHING
+FILE * timerFP = stdout;
+#else
 #if _MSC_VER > 1200
 	FILE *timerFP = (FILE *)0;
 #else
 	FILE *timerFP = stdout;
+#endif
 #endif
 // end change
 

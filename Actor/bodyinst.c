@@ -44,10 +44,12 @@ typedef struct geBodyInst
 
 /*	01/08/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 void GENESISCC geBodyInst_SetVertexColorDot3( geVec3d LightPosition, const geXForm3d *Mdl2WldXFA, const geBodyInst *BI, int16 VertexIndex, geFloat *ColorDot3, int16 LightType, geBoolean *Reset )
 {
 	geBody_SetVertexColorDot3( LightPosition, Mdl2WldXFA, BI->BodyTemplate, VertexIndex, ColorDot3, LightType, Reset );
 }
+#endif
 
 void GENESISCC geBodyInst_PostScale(const geXForm3d *M,const geVec3d *S,geXForm3d *Scaled)
 {
@@ -284,6 +286,13 @@ const geBodyInst_Geometry *GENESISCC geBodyInst_GetGeometry(
 					geVec3d *VecDestPtr = &(D->SVPoint);
 					geXForm3d_Transform(  &(ObjectToCamera),
 													&(S->XPoint),VecDestPtr);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+								#ifdef ONE_OVER_Z_PIPELINE
+								geCamera_ProjectZ( Camera, VecDestPtr, VecDestPtr);
+								#else
+								geCamera_Project( Camera, VecDestPtr, VecDestPtr);
+								#endif
+#endif
 					
 					// changed QD Clipping
 					// projection is now done in puppet.c
@@ -355,7 +364,12 @@ const geBodyInst_Geometry *GENESISCC geBodyInst_GetGeometry(
 			{
 				if ( S->LevelOfDetailMask && LevelOfDetailBit )
 				{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+								geXForm3d_Rotate(&(BoneXFArray[S->BoneIndex]),
+											   &(S->Normal),D);
+#else
 					geXForm3d_Rotate(&(BoneXFArray[S->BoneIndex]), &(S->Normal),D);
+#endif
 				}
 			}
 		}

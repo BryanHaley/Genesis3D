@@ -80,12 +80,14 @@ int32 geWBitmap_GetVisFrame(geWBitmap *WBitmap);
 geBoolean geWBitmap_SetVisFrame(geWBitmap *WBitmap, int32 VisFrame);
 
 // changed texture name
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 char *geWBitmap_Pool_GetWNameByBitmap(geWBitmap_Pool *Pool, const geBitmap *Bitmap);
 // end change texture name
 
 /* 10/15/2003 Wendell Buckner
     Bumpmapping for the World */
 char * geWBitmap_GetName(geWBitmap *WBitmap);
+#endif
 
 #ifdef __cplusplus
 }

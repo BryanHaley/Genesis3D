@@ -219,6 +219,23 @@ GENESISAPI void *geEntity_GetUserData(geEntity *Entity)
 	return Entity->UserData;
 }
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//====================================================================================
+//	geEntity_GetUserDataSizeForClass
+//====================================================================================
+GENESISAPI int geEntity_GetUserDataSizeForClass(geWorld *World, const char *ClassName)
+{
+	geEntity_Class	*Class;
+
+	for (Class = geWorld_GetEntitySet(World, NULL)->Classes; Class; Class = Class->Next)
+	{
+		if (!stricmp(Class->Name, ClassName))
+			return Class->FieldSize;
+	}
+	return 0;
+}
+
+#endif
 //====================================================================================
 //	geEntity_GetModelNumForKey
 //====================================================================================

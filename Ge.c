@@ -79,6 +79,36 @@ GENESISAPI void geEngine_Free(geEngine *Engine)
 	Sys_EngineFree(Engine);
 }
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//=====================================================================================
+//	geEngine_EnableAppLog
+//=====================================================================================
+GENESISAPI void geEngine_EnableAppLog(geEngine *Engine, geEngine_AppLogFunc *Func)
+{
+	geErrorLog_ErrorClassType	Error;
+	const char					*Text;
+	int							i;
+
+	Engine->AppLogFunc = Func;
+	AppLog(1, "AppLog facility initialized");
+
+	if (geErrorLog_Count())
+	{
+		AppLog(1, "(Appending errors from preinitialization)");
+
+		for (i=geErrorLog_Count()-1; i>=0; i--)
+		{
+			if (!geErrorLog_Report(i, &Error, &Text))
+				AppLog(1, "Unable to retrieve history item #%i", i);
+			else
+				AppLog(0, "(id=%i) %s", Error, Text);
+		}
+
+		AppLog(1, "(End of preinitialization errors)");
+	}
+}
+
+#endif
 //=====================================================================================
 //	geEngine_FillRect
 //=====================================================================================
@@ -304,6 +334,7 @@ GENESISAPI geBoolean geWorld_SetLTypeTable(geWorld *World, int32 LType, const ch
 //========================================================================================
 //	geWorld_SetSpotLightAttributes
 //========================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean geWorld_SetSpotLightAttributes(		geWorld *World,
 										geLight		*Light, 
 										const		geVec3d *Pos, 
@@ -322,6 +353,7 @@ GENESISAPI geBoolean geWorld_SetSpotLightAttributes(		geWorld *World,
 
 	return Light_SetSpotAttributes((Light_DLight*)Light, Pos, RGBA, Radius, Arc, Angles, Style, CastShadow);
 }
+#endif
 // end change QuestOfDreams
 
 //========================================================================================
@@ -379,10 +411,12 @@ GENESISAPI geBoolean geWorld_GetContents(geWorld *World, const geVec3d *Pos, con
 //========================================================================================
 //	geWorld_GetContents
 //========================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean geWorld_GetTextureName(geWorld *World, const geVec3d *Pos, const geVec3d *Mins, const geVec3d *Maxs, char *TexName)
 {
 	return Trace_GetTexureName(World, Pos, Mins, Maxs, TexName);
 }
+#endif
 // end change texture name
 
 //========================================================================================

@@ -61,7 +61,9 @@ void geEngine_SetAllWorldChangedFlag(geEngine *Engine, geBoolean Flag);
 GENESISAPI geBoolean geEngine_SetGamma(geEngine *Engine, geFloat Gamma);
 GENESISAPI geBoolean geEngine_GetGamma(geEngine *Engine, geFloat *Gamma);
 GENESISAPI geBoolean geEngine_SetFogEnable(geEngine *Engine, geBoolean Enable, geFloat r, geFloat g, geFloat b, geFloat Start, geFloat End);
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean geEngine_SetClearColor(geEngine *Engine, geFloat r, geFloat g, geFloat b);
+#endif
 void geEngine_UpdateGamma(geEngine *Engine);
 
 geBoolean geEngine_BitmapListInit(geEngine *Engine);
@@ -86,10 +88,12 @@ geBoolean geEngine_ResetDriver(geEngine *Engine);
 GENESISAPI geDriver_System *geEngine_GetDriverSystem(geEngine *Engine);
 
 GENESISAPI geBoolean geEngine_SetDriverAndMode(	geEngine *Engine, 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 												geDriver *Driver, 
 												geDriver_Mode *DriverMode);
 
 GENESISAPI geBoolean geEngine_SetDriverAndModeNoSplash(	geEngine *Engine, 
+#endif
 												geDriver *Driver, 
 												geDriver_Mode *DriverMode);
 
@@ -117,12 +121,14 @@ GENESISAPI void GENESISCC geEngine_RenderPolyArray(const geEngine *Engine, const
 								const geBitmap *Texture, uint32 Flags);
 
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean geEngine_SetStencilShadowsEnable(geEngine *Engine, geBoolean Enable, int NumLights, geFloat r, geFloat g, geFloat b, geFloat a);
 
 GENESISAPI void GENESISCC geEngine_RenderPolyStencil(const geEngine *Engine, const geVec3d *Points, 
 						int NumPoints, uint32 Flags);
 
 GENESISAPI void GENESISCC geEngine_DrawShadowPoly(geEngine *Engine, GE_RGBA ShadowColor);
+#endif
 // end change
 //-------- temporary pre-geBitmap hacks
 geBoolean Engine_UploadBitmap(geEngine *Engine, DRV_Bitmap *Bitmap, DRV_Bitmap *ABitmap, geFloat Gamma);

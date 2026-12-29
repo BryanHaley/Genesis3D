@@ -27,6 +27,7 @@
 /*                                                                                      */
 /****************************************************************************************/
 
+#include <stdarg.h>
 #include <Assert.h>
 
 #include "BaseType.h"
@@ -60,13 +61,17 @@
 //=====================================================================================
 static char DriverFileNames[][200] = 
 {
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	{"D3D7xDrv.dll"},
+#endif
 	{"D3DDrv.dll"},
 	{"GlideDrv.dll"},
 	{"SoftDrv.dll"},
 	{"SoftDrv2.dll"},
 	{"OglDrv.dll"},
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	{"WireDrv.dll"},
+#endif
 	{""}
 };
 
@@ -174,6 +179,44 @@ GENESISAPI geBoolean geDriver_ModeGetWidthHeight(geDriver_Mode *Mode, int32 *Wid
 	return GE_TRUE;
 }
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//=====================================================================================
+//	The application's log
+//=====================================================================================
+static geEngine		*CurrentEngine;
+static const char	*AppLogFile;
+static int			AppLogLine;
+
+geEngine *Sys_GetCurrentEngine(void)
+{
+	return CurrentEngine;
+}
+
+void Sys_WriteAppLog(int Severity, const char *Format, ...)
+{
+	enum { MAX_MESSAGE = 2048 };
+	char		Message[MAX_MESSAGE+1];
+	va_list		Args;
+	geEngine *Engine = CurrentEngine;
+
+	if (Engine && Engine->AppLogFunc)
+	{
+		Message[0] = 0;
+		va_start(Args, Format);
+		_vsnprintf(Message, MAX_MESSAGE, Format, Args);
+		Message[MAX_MESSAGE] = 0;
+		Engine->AppLogFunc(Severity, Message, AppLogFile, AppLogLine);
+	}
+}
+
+Sys_AppLogFunc *Sys_SetAppLogPlace(const char *File, int Line)
+{
+	AppLogFile = File;
+	AppLogLine = Line;
+	return Sys_WriteAppLog;
+}
+
+#endif
 //=====================================================================================
 //	Sys_EngineCreate
 //	<> geEngine_Create
@@ -275,9 +318,14 @@ geEngine *Sys_EngineCreate(HWND hWnd, const char *AppName, const char *DriverDir
 	geEngine_SetFogEnable(NewEngine, GE_FALSE, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geEngine_SetStencilShadowsEnable(NewEngine, GE_FALSE, 0, 0.0f, 0.0f, 0.0f, 96.0f);
+#endif
 // end change QD Shadows
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	CurrentEngine = NewEngine;
+#endif
 	return NewEngine;
 
 	// Error cleanup
@@ -308,6 +356,11 @@ void Sys_EngineFree(geEngine *Engine)
 
 	if (!Engine)
 		return;
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (CurrentEngine == Engine)
+		CurrentEngine = NULL;
+#endif
 
 	Ret = geEngine_RemoveAllWorlds(Engine);
 	assert(Ret);
@@ -352,7 +405,11 @@ geBoolean Sys_GetCPUFreq(Sys_CPUInfo *Info)
 	by Sys_GetCPUFreq is to large for the following variable make it a large_integer
 	Fix provided by Latex and IronDragon from the genesis3d forum 
 	Info->Freq = Freq.LowPart; */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Info->Freq = Freq.LowPart;
+#else
     Info->Freq.QuadPart = Freq.LowPart;
+#endif
 
 	return GE_TRUE;
 }
@@ -496,7 +553,7 @@ static geBoolean EnumSubDrivers(Sys_DriverInfo *DriverInfo, const char *DriverDi
 		if (RDriver->VersionMajor != DRV_VERSION_MAJOR || RDriver->VersionMinor != DRV_VERSION_MINOR)
 		{
 			FreeLibrary(Handle);
-			geErrorLog_AddString(-1,"EnumSubDrivers : found driver of different version; ignoring; non-fatal",DriverFileNames[i]);
+			geErrorLog_AddString(-1,"EnumSubDrivers: found driver of different version, ignoring: ",DriverFileNames[i]);
 			continue;
 		}
 

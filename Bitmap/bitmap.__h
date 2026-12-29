@@ -97,6 +97,7 @@ struct geBitmap
 	geFloat				DriverGammaLast;
 	geBoolean			DriverGammaSet;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 /* 03/31/2003 Wendell Buckner
     BUMPMAPPING  */
 	geBitmap *NextBitmap;
@@ -104,6 +105,7 @@ struct geBitmap
 /* 03/14/2004 Wendell Buckner 
     BUMPMAPPING - It's useful to navigate through the textures to get to the head or the tail*/
     geBitmap *PrevBitmap;
+#endif
 
 };
 

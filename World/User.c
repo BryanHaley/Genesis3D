@@ -47,8 +47,13 @@
 #include "DCommon.h"
 
 #include "Bitmap._h"
+#include "PolyQueue.h"
 
 extern int32	MirrorRecursion;					// GLOBAL!!! in World.c
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define SEARCH_ALL_VERTS_FOR_LEAF	1
+#endif
 
 //=====================================================================================
 //	Local static globals
@@ -69,10 +74,12 @@ static	gePoly			*SortedPolys[USER_MAX_SORTED_POLYS];
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static geBoolean RenderUserTLPoly ( geCamera *Camera, gePoly *Poly );
 static geBoolean RenderTexturedTLPoint(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *FInfo, geCamera *Camera);
 static void RenderTexturedTLPoly(DRV_Driver *RDriver, gePoly *Poly);
 static void RenderGouraudTLPoly(DRV_Driver *RDriver, gePoly *Poly);
+#endif
 
 static geBoolean RenderTexturedPoint(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *FInfo, geCamera *Camera);
 static void RenderTexturedPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *FInfo, geCamera *Camera);
@@ -213,6 +220,7 @@ static int PolyComp(const void *a, const void *b)
 //	User_RenderTLPoly
 //=====================================================================================
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean User_RenderTLPoly (gePoly *Poly)
 {
 	assert(Poly);
@@ -238,12 +246,19 @@ geBoolean User_RenderPoly (gePoly *Poly)
 
 	return GE_TRUE;	
 }
+#endif
 
 //=====================================================================================
 //	User_RenderPolyList
 //=====================================================================================
 geBoolean User_RenderPolyList(gePoly *PolyList)
 {
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	gePoly			*Poly;
+
+	for (Poly = PolyList; Poly; Poly = Poly->Next)
+		RenderUserPoly(gCamera, Poly);
+#else
 	int32			i, NumSortedPolys;
 	gePoly			*Poly;
 
@@ -290,6 +305,7 @@ geBoolean User_RenderPolyList(gePoly *PolyList)
 
 		RenderUserPoly(gCamera, Poly);
 	}
+#endif
 
 	return GE_TRUE;	
 }
@@ -366,6 +382,7 @@ geBoolean User_DestroyOncePolys(geWorld *World)
 	}
 
 	return GE_TRUE;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 }
 
 /* 03/24/2004 Wendell Buckner
@@ -617,7 +634,7 @@ static geBoolean RenderTexturedTLPoint ( DRV_Driver *RDriver, gePoly *Poly, Frus
 
 		geBitmap_SetRenderFlags(Bitmap, &RenderFlags);
 
-		RDriver->RenderMiscTexturePoly((DRV_TLVertex*)ScreenPnts, 4, geBitmap_GetTHandle(Bitmap), RenderFlags);
+		Draw_MiscPoly(RDriver, (DRV_TLVertex*)ScreenPnts, 4, geBitmap_GetTHandle(Bitmap), RenderFlags, GE_FALSE);
 	}
 
 	return GE_TRUE;
@@ -680,7 +697,7 @@ static void RenderTexturedTLPoly(DRV_Driver *RDriver, gePoly *Poly)
 
 	geBitmap_SetRenderFlags(pBitmap, &RenderFlags);
 	
-	RDriver->RenderMiscTexturePoly(Clipped1, Length1, geBitmap_GetTHandle(pBitmap), RenderFlags);
+	Draw_MiscPoly(RDriver, Clipped1, Length1, geBitmap_GetTHandle(pBitmap), RenderFlags, GE_FALSE);
 
 }
 
@@ -731,7 +748,8 @@ static void RenderGouraudTLPoly ( DRV_Driver *RDriver, gePoly *Poly )
 	if (Clipped1[0].a != 255.0f)
 		RenderFlags |= DRV_RENDER_ALPHA;
 
-	RDriver->RenderGouraudPoly(Clipped1, Length1, RenderFlags);
+	Draw_GouraudPoly(RDriver, Clipped1, Length1, RenderFlags);
+#endif
 
 }
 
@@ -969,14 +987,26 @@ static geBoolean RenderTexturedPoint(DRV_Driver *RDriver, gePoly *Poly, Frustum_
 		if (pVerts->a != 255.0f)
 			RenderFlags |= DRV_RENDER_ALPHA;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if (Poly->RenderFlags & GE_RENDER_FIRST)
+			RenderFlags |= DRV_RENDER_FLUSH;
+
+		if (Poly->RenderFlags & GE_RENDER_LAST)
+			RenderFlags |= DRV_RENDER_LATER;
+#else
 /* 01/30/2003 Wendell Buckner 
      Driver render flush is probably causing a slow down! */
 		if (Poly->RenderFlags & GE_RENDER_DEPTH_SORT_BF)    
 			RenderFlags |= DRV_RENDER_FLUSH;                 
+#endif
 
 		if (Poly->RenderFlags & GE_RENDER_CLAMP_UV)
 			RenderFlags |= DRV_RENDER_CLAMP_UV;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		assert(geWorld_HasBitmap(gWorld, Bitmap));
+		assert(geBitmap_GetTHandle(Bitmap));
+#else
 		if (Poly->RenderFlags & GE_RENDER_NO_FOG) // skybox fog
 			RenderFlags |= DRV_RENDER_POLY_NO_FOG;
 
@@ -987,8 +1017,9 @@ static geBoolean RenderTexturedPoint(DRV_Driver *RDriver, gePoly *Poly, Frustum_
 /* 08/08/2004 Wendell Buckner
      BUG FIX: Allways call geBitmap_SetRenderFlags() before calling a textured rendering function(for embm, dot3, & etc...). */
 		geBitmap_SetRenderFlags(Bitmap, &RenderFlags);
+#endif
 
-		RDriver->RenderMiscTexturePoly((DRV_TLVertex*)ScreenPnts, 4, geBitmap_GetTHandle(Bitmap), RenderFlags);
+		Draw_MiscPoly(RDriver, (DRV_TLVertex*)ScreenPnts, 4, geBitmap_GetTHandle(Bitmap), RenderFlags, GE_TRUE);
 	}
 
 	return GE_TRUE;
@@ -1010,7 +1041,9 @@ static void RenderTexturedPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *
 	int32			i, p;
 	uint32			RenderFlags;
 // skydome
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	int32			plan;
+#endif
 //	FILE *fp;
 
 	assert(geWorld_PolyIsValid(Poly));
@@ -1045,6 +1078,9 @@ static void RenderTexturedPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *
 	Length1 = Poly->NumVerts;
 
 // skydome
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	for (p=0; p< FInfo->NumPlanes; p++, pFPlanes++)
+#else
 	plan = FInfo->NumPlanes;
 // changed QD Clipping
 //	if (((Poly->RenderFlags & GE_RENDER_NO_CLIP)==GE_RENDER_NO_CLIP) && plan==5)
@@ -1052,6 +1088,7 @@ static void RenderTexturedPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *
 		plan -= 1;
 
 	for (p=0; p< plan; p++, pFPlanes++)
+#endif
 	{
 		if (!Frustum_ClipToPlaneUVRGB(pFPlanes, pDest1, pDest2, pTex1, pTex2, Length1, &Length2))
 			return;
@@ -1088,13 +1125,35 @@ static void RenderTexturedPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *
 
 
 	if (Poly->RenderFlags & GE_RENDER_DO_NOT_OCCLUDE_OTHERS)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		RenderFlags = DRV_RENDER_NO_ZWRITE;
+#else
 	{
 		RenderFlags = DRV_RENDER_NO_ZWRITE;
 	}
+#endif
 	else
 		RenderFlags = 0;
 
 	if (Poly->RenderFlags & GE_RENDER_DO_NOT_OCCLUDE_SELF)
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		RenderFlags |= DRV_RENDER_NO_ZMASK;
+
+	if (Clipped1[0].a != 255.0f)
+		RenderFlags |= DRV_RENDER_ALPHA;
+
+	if (Poly->RenderFlags & GE_RENDER_FIRST)
+		RenderFlags |= DRV_RENDER_FLUSH;
+
+	if (Poly->RenderFlags & GE_RENDER_LAST)
+		RenderFlags |= DRV_RENDER_LATER;
+
+	if (Poly->RenderFlags & GE_RENDER_CLAMP_UV)
+		RenderFlags |= DRV_RENDER_CLAMP_UV;
+
+	if (Poly->RenderFlags & GE_RENDER_ADD)
+		RenderFlags |= DRV_RENDER_ADD;
+#else
 	{	
 		RenderFlags |= DRV_RENDER_NO_ZMASK;
 	}
@@ -1128,8 +1187,9 @@ static void RenderTexturedPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *
 /* 08/08/2004 Wendell Buckner
      BUG FIX: Allways call geBitmap_SetRenderFlags() before calling a textured rendering function(for embm, dot3, & etc...). */
 	geBitmap_SetRenderFlags(pBitmap, &RenderFlags);
+#endif
 
-	RDriver->RenderMiscTexturePoly(Clipped1, Length1, geBitmap_GetTHandle(pBitmap), RenderFlags);
+	Draw_MiscPoly(RDriver, Clipped1, Length1, geBitmap_GetTHandle(pBitmap), RenderFlags, GE_TRUE);
 
 }
 
@@ -1147,7 +1207,9 @@ static void RenderGouraudPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *F
 	int32			Length1, Length2;
 	GFX_Plane		*pFPlanes;
 	int32			i, p;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	uint32			RenderFlags;
+#endif
 
 	assert(geWorld_PolyIsValid(Poly));
 
@@ -1216,6 +1278,12 @@ static void RenderGouraudPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *F
 		
 	Clipped1[0].a = Poly->Verts[0].a;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (Clipped1[0].a != 255.0f)
+		Draw_GouraudPoly(RDriver, Clipped1, Length1, DRV_RENDER_ALPHA);
+	else
+		Draw_GouraudPoly(RDriver, Clipped1, Length1, 0);
+#else
 	if(Poly->RenderFlags & GE_RENDER_DO_NOT_OCCLUDE_OTHERS)
 	{
 		RenderFlags = DRV_RENDER_NO_ZWRITE;
@@ -1234,7 +1302,8 @@ static void RenderGouraudPoly(DRV_Driver *RDriver, gePoly *Poly, Frustum_Info *F
 		RenderFlags |= DRV_RENDER_ALPHA;
 
 	// Render it...
-	RDriver->RenderGouraudPoly(Clipped1, Length1, RenderFlags);
+	Draw_GouraudPoly(RDriver, Clipped1, Length1, RenderFlags);
+#endif
 
 }
 
@@ -1250,7 +1319,11 @@ void User_EngineFillRect(geEngine *Engine, const GE_Rect *Rect, const GE_RGBA *C
 
 	assert(RDriver != NULL);
 // changed for RF
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define NEARZ	0.5f
+#else
 #define NEARZ	1.0f
+#endif
 	DrvVertex[0].x = (geFloat)Rect->Left;
 	DrvVertex[0].y = (geFloat)Rect->Top;
 	DrvVertex[0].z = NEARZ;
@@ -1293,14 +1366,22 @@ void User_EngineFillRect(geEngine *Engine, const GE_Rect *Rect, const GE_RGBA *C
 
 /* 01/30/2003 Wendell Buckner 
      Driver render flush is probably causing a slow down! */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
 	if (Color->a != 255.0f)
-		RDriver->RenderGouraudPoly(DrvVertex, 4, DRV_RENDER_FLUSH);
+		Draw_GouraudPoly(RDriver, DrvVertex, 4, 0);
 	else
-		RDriver->RenderGouraudPoly(DrvVertex, 4, DRV_RENDER_ALPHA | DRV_RENDER_FLUSH);
+		Draw_GouraudPoly(RDriver, DrvVertex, 4, DRV_RENDER_ALPHA);
+#else
+	if (Color->a != 255.0f)
+		Draw_GouraudPoly(RDriver, DrvVertex, 4, DRV_RENDER_FLUSH);
+	else
+		Draw_GouraudPoly(RDriver, DrvVertex, 4, DRV_RENDER_ALPHA | DRV_RENDER_FLUSH);
+#endif
 /*	if (Color->a != 255.0f)
-		RDriver->RenderGouraudPoly(DrvVertex, 4, 0);
+		Draw_GouraudPoly(RDriver, DrvVertex, 4, 0);
 	else
-		RDriver->RenderGouraudPoly(DrvVertex, 4, DRV_RENDER_ALPHA);*/
+		Draw_GouraudPoly(RDriver, DrvVertex, 4, DRV_RENDER_ALPHA);*/
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 }
 
 /* 03/24/2004 Wendell Buckner
@@ -1339,6 +1420,7 @@ static geBoolean RenderUserTLPoly ( geCamera *Camera, gePoly *Poly)
 	}
 
 	return GE_TRUE;
+#endif
 }
 
 //=====================================================================================
@@ -1381,7 +1463,7 @@ static geBoolean RenderUserPoly(geCamera *Camera, gePoly *Poly)
 //=====================================================================================
 //	geWorld_LinkPolyToLeaf
 //=====================================================================================
-void geWorld_LinkPolyToLeaf(const geWorld *World, gePoly *Poly)
+static void geWorld_LinkPolyToLeaf(const geWorld *World, gePoly *Poly)
 {
 #if SEARCH_ALL_VERTS_FOR_LEAF
 	int32				i;
@@ -1411,7 +1493,7 @@ void geWorld_LinkPolyToLeaf(const geWorld *World, gePoly *Poly)
 		Leaf = Plane_FindLeaf(World, gGFXModels[0].RootNode[0], &Src);
 
 #if SEARCH_ALL_VERTS_FOR_LEAF
-		if (!(gGFXLeafs[Leaf].Contents & GE_CONTENTS_SOLID))	// Try to find the first leaf NOT in solid!!!
+		if (!(World->CurrentBSP->BSPData.GFXLeafs[Leaf].Contents & GE_CONTENTS_SOLID))	// Try to find the first leaf NOT in solid!!!
 			break;
 #endif
 	}

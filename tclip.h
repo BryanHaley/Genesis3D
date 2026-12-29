@@ -54,13 +54,24 @@ you should call it like :
 
 ********/
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+void		GENESISCC geTClip_SetupEdges(geEngine *Engine,
+#else
 GENESISAPI void		GENESISCC geTClip_SetupEdges(geEngine *Engine,
+#endif
 						geFloat	LeftEdge, 
 						geFloat RightEdge,
 						geFloat TopEdge ,
 						geFloat BottomEdge,
 						geFloat BackEdge);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+geBoolean	GENESISCC geTClip_Push(void);
+geBoolean	GENESISCC geTClip_Pop(void);
+
+geBoolean	GENESISCC geTClip_SetTexture(const geBitmap * Bitmap);
+void		GENESISCC geTClip_Triangle(const GE_LVertex TriVertex[3], uint32 Flags);	// DRV_RENDER_*
+#else
 GENESISAPI geBoolean	GENESISCC geTClip_Push(void);
 GENESISAPI geBoolean	GENESISCC geTClip_Pop(void);
 
@@ -73,6 +84,7 @@ GENESISAPI void		GENESISCC geTClip_UnclippedTriangle(const GE_LVertex TriVertex[
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
 geBoolean GENESISCC geTClip_SetOverallAlpha ( const geFloat OverallAlpha );
+#endif
 
 #ifdef __cplusplus
 }

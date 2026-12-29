@@ -80,7 +80,11 @@ extern TPage_Mgr			*TPageMgr;
 
 extern THandle_MipData		SystemToVideo[];
 
+#ifdef GENESIS_FDNY_MATCHING
+extern CacheNeedsUpdate;
+#else
 extern geBoolean CacheNeedsUpdate;
+#endif
 
 //============================================================================================
 //============================================================================================

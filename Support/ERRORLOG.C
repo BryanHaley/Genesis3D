@@ -26,7 +26,10 @@
 #include <stdlib.h>
 #include <string.h>		// memmove(), strncpy() strncat()
 
-#include "ErrorLog.h"   
+#include "ErrorLog.h"
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#include "System.h"
+#endif
 
 #define MAX_ERRORS 30  //  ...
 
@@ -87,6 +90,40 @@ GENESISAPI void geErrorLog_AddExplicit(geErrorLog_ErrorClassType Error,
 
 	SDst = geErrorLog_Locals.ErrorList[geErrorLog_Locals.ErrorCount].String;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Sys_SetAppLogPlace(ErrorFileString, LineNumber)(0, "%s %s (%s)", UserString ? UserString : "", Context ? Context : "", ErrorIDString ? ErrorIDString : "");
+
+	// "name [file#line] text"
+	if (ErrorIDString != NULL && strcmp(ErrorIDString, "-1") != 0)
+	{
+		strncpy(SDst, ErrorIDString, MAX_USER_NAME_LEN);
+		strncat(SDst, " ", MAX_USER_NAME_LEN);
+	}
+
+	if (ErrorFileString != NULL)
+	{
+		char		Number[20];
+		const char	*pModule = strrchr(ErrorFileString, '\\');
+
+		if (!pModule)
+			pModule = ErrorFileString;
+		else
+			pModule++;	// skip that backslash
+
+		strncat(SDst, "[", MAX_USER_NAME_LEN);
+		strncat(SDst, pModule, MAX_USER_NAME_LEN);
+		strncat(SDst, "#", MAX_USER_NAME_LEN);
+		itoa(LineNumber, Number, 10);
+		strncat(SDst, Number, MAX_USER_NAME_LEN);
+		strncat(SDst, "] ", MAX_USER_NAME_LEN);
+	}
+
+	if (UserString != NULL && UserString[0] != 0)
+	{
+		strncat(SDst, UserString, MAX_USER_NAME_LEN);
+		strncat(SDst, " ", MAX_USER_NAME_LEN);
+	}
+#else
 	// Copy new error info
 	if (ErrorIDString != NULL)
 		{
@@ -120,6 +157,8 @@ GENESISAPI void geErrorLog_AddExplicit(geErrorLog_ErrorClassType Error,
 					strncat(SDst,UserString,MAX_USER_NAME_LEN);
 				}
 		}
+
+#endif
 
 	CDst = geErrorLog_Locals.ErrorList[geErrorLog_Locals.ErrorCount].Context;
 

@@ -228,8 +228,8 @@ void GENESISCC geVKFrame_HermiteInterpolation(
 		t2 = T * T;
 		t3 = t2 * T;
 	
-		H2 = -(t3 + t3) + t2*3.0f;
-		H1 = 1.0f - H2;
+		H2 = geFloat_Rounded(-(t3 + t3) + t2*3.0f);
+		H1 = geFloat_Rounded(1.0f - H2);
 		H4 = t3 - t2;
 		H3 = H4 - t2 + T;   //t3 - 2.0f * t2 + t;
 		

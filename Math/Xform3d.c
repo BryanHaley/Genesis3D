@@ -23,6 +23,7 @@
 /*  Copyright (C) 1999 WildTangent, Inc. All Rights Reserved                            */
 /*                                                                                      */
 /****************************************************************************************/
+#define GE_XFORM3D_EXPORTS		// this file has the exported versions
 #include <assert.h>
 #include <math.h>
 
@@ -74,6 +75,7 @@ GENESISAPI geBoolean GENESISCC geXForm3d_IsValid(const geXForm3d *M)
 	if ((M->CZ * M->CZ) < 0.0f) 
 		return GE_FALSE;
 	return GE_TRUE;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 }
 
 
@@ -95,6 +97,7 @@ GENESISAPI geBoolean GENESISCC geXForm3d_IsIdentity(const geXForm3d *M)
 				&& M->CX == 0.0f
 				&& M->CY == 0.0f
 				&& M->CZ == 1.0f );
+#endif
 }
 //MRB END
 
@@ -105,9 +108,14 @@ GENESISAPI void GENESISCC geXForm3d_SetIdentity(geXForm3d *M)
 {
 	assert( M != NULL );			
 	
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	memset(M, 0, sizeof(*M));
+	M->AX = M->BY = M->CZ = 1.0f;
+#else
 	M->AX = M->BY = M->CZ = 1.0f;
 	M->AY = M->AZ = M->BX = M->BZ = M->CX = M->CY = 0.0f;
 	M->Translation.X = M->Translation.Y = M->Translation.Z = 0.0f;
+#endif
 
 	geXForm3d_Assert ( geXForm3d_IsOrthonormal(M) == GE_TRUE );
 }
@@ -206,6 +214,12 @@ GENESISAPI void GENESISCC geXForm3d_SetScaling(geXForm3d *M,geFloat x, geFloat y
 	assert( y > GEXFORM3D_MINIMUM_SCALE );
 	assert( z > GEXFORM3D_MINIMUM_SCALE );
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	memset(M, 0, sizeof(*M));
+	M->AX = x;
+	M->BY = y;
+	M->CZ = z;
+#else
 	M->AX = x;
 	M->BY = y;
 	M->CZ = z;
@@ -217,11 +231,34 @@ GENESISAPI void GENESISCC geXForm3d_SetScaling(geXForm3d *M,geFloat x, geFloat y
 
 
 	geXForm3d_Assert ( geXForm3d_IsOrthogonal(M) == GE_TRUE );
+#endif
 }
 
 GENESISAPI void GENESISCC geXForm3d_RotateX(geXForm3d *M,geFloat RadianAngle)
 	// Rotates M by RadianAngle about X axis
 {
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	// The same as multiplying by a rotation, leaving out everything known to be 0 or 1
+	geFloat	Cos, Sin;
+	geFloat	X, Y, Z, T;
+
+	Cos = (geFloat)cos(RadianAngle);
+	Sin = (geFloat)sin(RadianAngle);
+
+	X = Cos*M->BX + (-Sin)*M->CX;
+	Y = Cos*M->BY + (-Sin)*M->CY;
+	Z = Cos*M->BZ + (-Sin)*M->CZ;
+	M->CX = Sin*M->BX + Cos*M->CX;
+	M->CY = Sin*M->BY + Cos*M->CY;
+	M->CZ = Sin*M->BZ + Cos*M->CZ;
+	T = Cos*M->Translation.Y + (-Sin)*M->Translation.Z;
+	M->Translation.Z = Sin*M->Translation.Y + Cos*M->Translation.Z;
+
+	M->BX = X;
+	M->BY = Y;
+	M->BZ = Z;
+	M->Translation.Y = T;
+#else
 	geXForm3d R;
 	assert( M != NULL );
 	assert( RadianAngle * RadianAngle >= 0.0f );
@@ -230,11 +267,35 @@ GENESISAPI void GENESISCC geXForm3d_RotateX(geXForm3d *M,geFloat RadianAngle)
 	geXForm3d_SetXRotation(&R,RadianAngle);
 	geXForm3d_Multiply(&R, M, M);
 	geXForm3d_Assert ( geXForm3d_IsOrthogonal(M) == GE_TRUE );
+#endif
 }
 
 GENESISAPI void GENESISCC geXForm3d_RotateY(geXForm3d *M,geFloat RadianAngle)
 	// Rotates M by RadianAngle about Y axis
 {
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	// The same as multiplying by a rotation, leaving out everything known to be 0 or 1
+	geFloat	Cos, Sin, MinusSin;
+	geFloat	X, Y, Z, T;
+
+	Cos = (geFloat)cos(RadianAngle);
+	Sin = (geFloat)sin(RadianAngle);
+	MinusSin = -Sin;
+
+	X = Cos*M->AX + Sin*M->CX;
+	Y = Cos*M->AY + Sin*M->CY;
+	Z = Cos*M->AZ + Sin*M->CZ;
+	M->CX = MinusSin*M->AX + Cos*M->CX;
+	M->CY = MinusSin*M->AY + Cos*M->CY;
+	M->CZ = MinusSin*M->AZ + Cos*M->CZ;
+	T = Cos*M->Translation.X + Sin*M->Translation.Z;
+	M->Translation.Z = MinusSin*M->Translation.X + Cos*M->Translation.Z;
+
+	M->AX = X;
+	M->AY = Y;
+	M->AZ = Z;
+	M->Translation.X = T;
+#else
 	geXForm3d R;
 	assert( M != NULL );
 	assert( RadianAngle * RadianAngle >= 0.0f );
@@ -244,11 +305,35 @@ GENESISAPI void GENESISCC geXForm3d_RotateY(geXForm3d *M,geFloat RadianAngle)
 	geXForm3d_Multiply(&R, M, M);
 
 	geXForm3d_Assert ( geXForm3d_IsOrthogonal(M) == GE_TRUE );
+#endif
 }
 
 GENESISAPI void GENESISCC geXForm3d_RotateZ(geXForm3d *M,geFloat RadianAngle)
 	// Rotates M by RadianAngle about Z axis
 {
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	// The same as multiplying by a rotation, leaving out everything known to be 0 or 1
+	geFloat	Cos, Sin, MinusSin;
+	geFloat	X, Y, Z, T;
+
+	Cos = (geFloat)cos(RadianAngle);
+	Sin = (geFloat)sin(RadianAngle);
+	MinusSin = -Sin;
+
+	X = Cos*M->AX + MinusSin*M->BX;
+	Y = Cos*M->AY + MinusSin*M->BY;
+	Z = Cos*M->AZ + MinusSin*M->BZ;
+	M->BX = Sin*M->AX + Cos*M->BX;
+	M->BY = Sin*M->AY + Cos*M->BY;
+	M->BZ = Sin*M->AZ + Cos*M->BZ;
+	T = Cos*M->Translation.X + MinusSin*M->Translation.Y;
+	M->Translation.Y = Sin*M->Translation.X + Cos*M->Translation.Y;
+
+	M->AX = X;
+	M->AY = Y;
+	M->AZ = Z;
+	M->Translation.X = T;
+#else
 	geXForm3d R;
 	assert( M != NULL );
 	assert( RadianAngle * RadianAngle >= 0.0f );
@@ -258,6 +343,7 @@ GENESISAPI void GENESISCC geXForm3d_RotateZ(geXForm3d *M,geFloat RadianAngle)
 	geXForm3d_Multiply(&R, M, M);
 
 	geXForm3d_Assert ( geXForm3d_IsOrthogonal(M) == GE_TRUE );
+#endif
 }
 
 
@@ -374,9 +460,10 @@ GENESISAPI void GENESISCC geXForm3d_Transform(
 
 	VL = *V;
 
-	Result->X = (VL.X * M->AX) + (VL.Y * M->AY) + (VL.Z * M->AZ) + M->Translation.X;
-	Result->Y = (VL.X * M->BX) + (VL.Y * M->BY) + (VL.Z * M->BZ) + M->Translation.Y;
-	Result->Z = (VL.X * M->CX) + (VL.Y * M->CY) + (VL.Z * M->CZ) + M->Translation.Z;
+	Result->X = GE_SUM3((VL.X * M->AX), (VL.Y * M->AY), (VL.Z * M->AZ)) + M->Translation.X;
+	Result->Y = GE_SUM3((VL.X * M->BX), (VL.Y * M->BY), (VL.Z * M->BZ)) + M->Translation.Y;
+	Result->Z = GE_SUM3((VL.X * M->CX), (VL.Y * M->CY), (VL.Z * M->CZ)) + M->Translation.Z;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geXForm3d_Assert( geVec3d_IsValid(Result)!=GE_FALSE);
 
 }
@@ -397,9 +484,10 @@ GENESISAPI void GENESISCC geXForm3d_RotateNoOrthogonal(
 
 	VL = *V;
 
-	Result->X = (VL.X * M->AX) + (VL.Y * M->AY) + (VL.Z * M->AZ);
-	Result->Y = (VL.X * M->BX) + (VL.Y * M->BY) + (VL.Z * M->BZ);
-	Result->Z = (VL.X * M->CX) + (VL.Y * M->CY) + (VL.Z * M->CZ);
+	Result->X = GE_SUM3((VL.X * M->AX), (VL.Y * M->AY), (VL.Z * M->AZ));
+	Result->Y = GE_SUM3((VL.X * M->BX), (VL.Y * M->BY), (VL.Z * M->BZ));
+	Result->Z = GE_SUM3((VL.X * M->CX), (VL.Y * M->CY), (VL.Z * M->CZ));
+#endif
 	geXForm3d_Assert( geVec3d_IsValid(Result)!=GE_FALSE);
 
 }
@@ -500,9 +588,9 @@ GENESISAPI void GENESISCC geXForm3d_Rotate(
 
 	VL = *V;
 
-	Result->X = (VL.X * M->AX) + (VL.Y * M->AY) + (VL.Z * M->AZ);
-	Result->Y = (VL.X * M->BX) + (VL.Y * M->BY) + (VL.Z * M->BZ);
-	Result->Z = (VL.X * M->CX) + (VL.Y * M->CY) + (VL.Z * M->CZ);
+	Result->X = GE_SUM3((VL.X * M->AX), (VL.Y * M->AY), (VL.Z * M->AZ));
+	Result->Y = GE_SUM3((VL.X * M->BX), (VL.Y * M->BY), (VL.Z * M->BZ));
+	Result->Z = GE_SUM3((VL.X * M->CX), (VL.Y * M->CY), (VL.Z * M->CZ));
 	geXForm3d_Assert( geVec3d_IsValid(Result)!=GE_FALSE);
 }
 
@@ -565,6 +653,18 @@ GENESISAPI void GENESISCC geXForm3d_GetTranspose(const geXForm3d *M, geXForm3d *
 	MInv->CY = M1.BZ;
 	MInv->CZ = M1.CZ;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	{
+		geFloat x, y, z;
+
+		x = -M1.Translation.X;
+		y = -M1.Translation.Y;
+		z = -M1.Translation.Z;
+		MInv->Translation.X = x*M1.AX + y*M1.BX + z*M1.CX;
+		MInv->Translation.Y = x*M1.AY + y*M1.BY + z*M1.CY;
+		MInv->Translation.Z = x*M1.AZ + y*M1.BZ + z*M1.CZ;
+	}
+#else
 	MInv->Translation.X = 0.0f;
 	MInv->Translation.Y = 0.0f;
 	MInv->Translation.Z = 0.0f;
@@ -574,6 +674,7 @@ GENESISAPI void GENESISCC geXForm3d_GetTranspose(const geXForm3d *M, geXForm3d *
 		geXForm3d_SetTranslation(&T,-M1.Translation.X,-M1.Translation.Y,-M1.Translation.Z);
 		geXForm3d_Multiply(MInv,&T,MInv);
 	}
+#endif
 
 	geXForm3d_Assert ( geXForm3d_IsOrthogonal(MInv) == GE_TRUE );
 }
@@ -596,9 +697,9 @@ GENESISAPI void GENESISCC geXForm3d_TransposeTransform(
 	V1.Y = V->Y - M->Translation.Y;
 	V1.Z = V->Z - M->Translation.Z;
 
-	Result->X = (V1.X * M->AX) + (V1.Y * M->BX) + (V1.Z * M->CX);
-	Result->Y = (V1.X * M->AY) + (V1.Y * M->BY) + (V1.Z * M->CY);
-	Result->Z = (V1.X * M->AZ) + (V1.Y * M->BZ) + (V1.Z * M->CZ);
+	Result->X = GE_SUM3((V1.X * M->AX), (V1.Y * M->BX), (V1.Z * M->CX));
+	Result->Y = GE_SUM3((V1.X * M->AY), (V1.Y * M->BY), (V1.Z * M->CY));
+	Result->Z = GE_SUM3((V1.X * M->AZ), (V1.Y * M->BZ), (V1.Z * M->CZ));
 	geXForm3d_Assert( geVec3d_IsValid(Result)!=GE_FALSE);
 }
 

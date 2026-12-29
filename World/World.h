@@ -47,7 +47,9 @@
 
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 #include "Sprite.h"
+#endif
 //MRB END			
 
 #ifdef __cplusplus
@@ -59,7 +61,11 @@ extern "C" {
 
 // Upper limits on misc things
 #define	MAX_MIRROR_RECURSION		1
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define MAX_RENDERFACE_VERTS		128
+#else
 #define MAX_RENDERFACE_VERTS		64
+#endif
 
 //=====================================================================================
 //	Structure defines
@@ -120,7 +126,11 @@ typedef struct World_BSP
 
 	geWBitmap_Pool	*WBitmapPool;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geWorld_Model	*Models;							// Extra info about models not in disk structure
+#else
 	geWorld_Model	Models[MAX_MODELS];					// Extra info about models not in disk structure
+#endif
 
 	geWorld_Leaf	*LeafData;
 
@@ -175,6 +185,7 @@ typedef struct World_Actor
 
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 typedef struct World_Sprite
 {
 	geSprite			*Sprite;
@@ -183,6 +194,7 @@ typedef struct World_Sprite
 
 	//int32			Leaf;				// Current leaf the sprite is in (currently used for PVS occlusion)
 } World_Sprite;
+#endif
 //MRB END
 
 /******
@@ -238,8 +250,10 @@ typedef struct geWorld
 
 //MRB BEGIN
 //geSprite
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	int32				SpriteCount;							// Number of sprites in world
 	World_Sprite		*SpriteArray;						// Array of sprites
+#endif
 //MRB END
 	
 	geWorld_EntClassSet	EntClassSets[MAX_WORLD_ENT_CLASS_SETS];
@@ -318,6 +332,7 @@ geBoolean geWorld_DetachAll(geWorld *World);
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 void GList_AddOperation(uint8 Type, uint32 Data);
 
 /* 02/18/2004 Wendell Buckner
@@ -328,6 +343,7 @@ GENESISAPI geBoolean geWorld_CreateBumpmapByNameDot3(geWorld *World, const char 
     Bumpmapping for the World */
 GENESISAPI geBitmap * geWorld_CreateBumpmapByName(geWorld *World, const char *BumpmapName, gePixelFormat BumpFormat);
 GENESISAPI geBoolean geWorld_GetWorldGeometry(geWorld *World, geVec3d **Verts, int *NumVerts, long **Indices, long *NumIndices);
+#endif
 
 #ifdef __cplusplus
 }

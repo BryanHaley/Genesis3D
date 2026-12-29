@@ -79,6 +79,28 @@
 
 #include "bitmap.h"
 #include "bitmap._h"
+#include "PolyQueue.h"
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define DrawClipped(Triangle) geTClip_Triangle(Triangle, RenderFlags)
+#else
+#define DrawClipped(Triangle) geTClip_Triangle(Triangle)
+#endif
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//	Draws a polygon with a texture, or with only its colors
+static __forceinline void gePuppet_DrawPoly(geBitmap *Bitmap, DRV_TLVertex *Verts, int32 NumVerts, uint32 RenderFlags)
+{
+	if (Bitmap)
+	{
+		geRDriver_THandle *THandle = geBitmap_GetTHandle(Bitmap);
+
+		Draw_MiscPoly(NULL, Verts, NumVerts, THandle, RenderFlags, GE_TRUE);
+	}
+	else
+		Draw_GouraudPoly(NULL, Verts, NumVerts, RenderFlags);
+}
+#endif
 
 #define PUPPET_DEFAULT_MAX_DYNAMIC_LIGHTS 3
 
@@ -134,11 +156,13 @@ typedef struct gePuppet
      Ambient light is leeking into objects that should not receive light, each object     
      will have it's own ambient property so ONLY those objects that should receive,       
      do receive ambient light.                                                          */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	gePuppet_Color		 Ambient;					// 0..1
 // changed QD Shadows
 	geBoolean			DoStencilShadow;
 	geBoolean			UpdateBodyG;
 	const geBodyInst_Geometry *BodyG;
+#endif
 // end change
 } gePuppet;
 
@@ -151,7 +175,9 @@ typedef struct
 
 /*	01/08/2004 Wendell Buckner
     DOT3 BUMPMAPPING  */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geVec3d         Position; 
+#endif
 
 } gePuppet_Light;
 
@@ -277,6 +303,7 @@ static geBoolean GENESISCC gePuppet_FetchTextures(gePuppet *P, const geBody *B)
 	 if (BumpBmpAlt) geWorld_AddBitmap (P->World,BumpBmpAlt);
 	} */
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	do //Create Bump-map Loop...
 	{ 
 
@@ -338,6 +365,7 @@ static geBoolean GENESISCC gePuppet_FetchTextures(gePuppet *P, const geBody *B)
 
 	}
 	while(GE_FALSE); //Create Bump-map Loop...
+#endif
 
 	return GE_TRUE;
 }	
@@ -489,9 +517,11 @@ gePuppet *GENESISCC gePuppet_Create(geVFile *TextureFS, const geBody *B, geWorld
 	gePuppet_StaticPuppetCount++;
 
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	P->DoStencilShadow = GE_FALSE;
 	P->UpdateBodyG = GE_TRUE;
 	P->BodyG = NULL;
+#endif
 // end change
 	return P;
 }
@@ -518,6 +548,10 @@ void GENESISCC gePuppet_Destroy(gePuppet **P)
 			{	
 /* 08/15/2003 Wendell Buckner 	
     BUMPMAPPING               */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				assert( M->Bitmap );
+				geWorld_RemoveBitmap( (*P)->World, M->Bitmap );
+#else
                 geBitmap *BumpBmpAlt = NULL;
 				
 				assert( M->Bitmap );
@@ -536,6 +570,7 @@ void GENESISCC gePuppet_Destroy(gePuppet **P)
 				 geWorld_RemoveBitmap( (*P)->World, BumpBmpAlt );
 				 geBitmap_Destroy( &(BumpBmpAlt) );
 				}
+#endif
 
 				geBitmap_Destroy( &(M->Bitmap) );
 				M->UseTexture = GE_FALSE;
@@ -701,12 +736,14 @@ static int GENESISCC gePuppet_PrepLights(const gePuppet *P,
 			if (LP[cnt].Distance < L->DynamicLights[i].Radius*L->DynamicLights[i].Radius)
 			{
 			// changed QuestOfDreams DSpotLight
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 				if(L->DynamicLights[i].Spot)
 				{
 					geFloat Angle = -geVec3d_DotProduct(&Normal, &L->DynamicLights[i].Normal);
 					if(Angle < L->DynamicLights[i].Angle)
 						continue;
 				}
+#endif
 			// end change QuestOfDreams		
 				LP[cnt].Color.Red = L->DynamicLights[i].Color.r;
 				LP[cnt].Color.Green = L->DynamicLights[i].Color.g;
@@ -716,7 +753,9 @@ static int GENESISCC gePuppet_PrepLights(const gePuppet *P,
 
 /*	01/08/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	            LP[cnt].Position = *Position; 
+#endif
 
 				cnt++;
 			}
@@ -725,7 +764,9 @@ static int GENESISCC gePuppet_PrepLights(const gePuppet *P,
 
 	// sort dynamic lights by distance (squared)
 	for(i=0; i<P->MaxDynamicLightsToUse && i<cnt; i++) //rush out    when enough lights sorted
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
     {
+#endif
 		for(j=i+1; j<cnt; j++)
 		{
 			if (LP[i].Distance > LP[j].Distance)
@@ -733,7 +774,9 @@ static int GENESISCC gePuppet_PrepLights(const gePuppet *P,
 				gePuppet_Light Swap = LP[j];
 				LP[j] = LP[i];
 				LP[i] = Swap;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			}
+#endif
 		}
 	}
 
@@ -776,12 +819,77 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
      Ambient light is leeking into objects that should not receive light, each object     
      will have it's own ambient property so ONLY those objects that should receive,       
      do receive ambient light.                                                          */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	gePuppet_Color *pcAmbient;
+#endif
 
 	assert( P );
 	assert( World );
 	assert( Ambient );
 	
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (P->AmbientLightFromFloor != GE_FALSE)
+	{
+		int32			Node, Plane, i;
+		geVec3d			Pos1, Pos2, Impact;
+		GFX_Node		*GFXNodes;
+		Surf_SurfInfo	*Surf;
+		GE_RGBA			RGBA;
+
+		GFXNodes = World->CurrentBSP->BSPData.GFXNodes;
+
+		Pos1 = *ReferencePoint;
+		Pos2 = *ReferencePoint;
+		Pos2.Y -= 30000.0f;
+
+		// Find the color of the floor below
+		if (Trace_WorldCollisionExact2((geWorld*)World, &Pos1, &Pos2, &Impact, &Node, &Plane, NULL))
+		{
+			Surf = &(World)->CurrentBSP->SurfInfo[GFXNodes[Node].FirstFace];
+
+			if (Surf->LInfo.Face >= 0)
+			{
+				for (i=0; i< GFXNodes[Node].NumFaces; i++)
+				{
+					if (Surf_InSurfBoundingBox(Surf, &Impact, 20.0f))
+					{
+						Light_SetupLightmap(&Surf->LInfo, NULL);
+
+						if (Light_GetLightmapRGB(Surf, &Impact, &RGBA))
+						{
+							Ambient->Red = RGBA.r;
+							Ambient->Green = RGBA.g;
+							Ambient->Blue = RGBA.b;
+						}
+						else
+						{
+							// No light map: the color of its first corner
+							GFX_Face		*Face = &World->CurrentBSP->BSPData.GFXFaces[GFXNodes[Node].FirstFace+i];
+							Surf_TexVert	*TexVert = &World->CurrentBSP->TexVerts[Face->FirstVert];
+
+							Ambient->Red = TexVert->r;
+							Ambient->Green = TexVert->g;
+							Ambient->Blue = TexVert->b;
+						}
+
+						Ambient->Red *= 1.0f / 255.0f;
+						Ambient->Green *= 1.0f / 255.0f;
+						Ambient->Blue *= 1.0f / 255.0f;
+
+						if (Ambient->Red > 1.0f)
+							Ambient->Red = 1.0f;
+						if (Ambient->Green > 1.0f)
+							Ambient->Green = 1.0f;
+						if (Ambient->Blue > 1.0f)
+							Ambient->Blue = 1.0f;
+						break;
+					}
+					Surf++;
+				}
+			}
+		}
+	}
+#else
 	if (P->AmbientLightFromFloor != GE_FALSE)
 	{
 #define GE_PUPPET_MAX_AMBIENT (0.3f)
@@ -845,14 +953,17 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
 			}
 		}
 	}
+#endif
 
 /*  03/10/2004 Wendell Buckner                                                            
 	Ambient light is leeking into objects that should not receive light, each object     
     will have it's own ambient property so ONLY those objects that should receive,       
 	do receive ambient light.                                                          */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	pcAmbient = (gePuppet_Color *) &P->Ambient;
 	*pcAmbient = *Ambient;
     gePuppet_StaticLightGrp.Ambient = *Ambient;
+#endif
 	
 	if(P->AmbientLightFromStaticLights != GE_FALSE) 
 	{
@@ -860,6 +971,14 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
 		geEntity_EntitySet * entitySet = NULL;
 		geEntity * entity = NULL;
 		light * aLight;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		entitySet = geWorld_GetEntitySet(World, "light");
+		if (entitySet != NULL)
+			entity = geEntity_EntitySetGetNextEntity(entitySet, entity);
+
+		//loop through all static lights and select the ones that touch the actor, with    a max limit of MAX_DYNAMIC_LIGHTS
+		for (i=0,cnt=0; entity != NULL && cnt<MAX_DYNAMIC_LIGHTS; i++)
+#else
 		spotlight * sLight;
 		// 08.05.2004 - begin change gekido
 		// made (geWorld*)World instead of just World for GetEntitySet parameter - had a warning during compile
@@ -870,12 +989,28 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
 		//loop through all static lights and select the ones that touch the actor, with 
 		//a max limit of MAX_DYNAMIC_LIGHTS
 		for (i=0; entity != NULL && cnt<MAX_DYNAMIC_LIGHTS; i++)
+#endif
 		{
 			geVec3d *Position;
 			geVec3d Normal;
 			geBoolean keepLight = GE_TRUE;
 			aLight = (light*)geEntity_GetUserData(entity);
 			Position = &(aLight->origin);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			// A light without color does nothing
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			if (aLight->color.r < 1.0f && aLight->color.g < 1.0f && aLight->color.b < 1.0f)
+#else
+			if (aLight->color.r < 0.01f && aLight->color.g < 0.01f && aLight->color.b < 0.01f)
+#endif
+			{
+#ifndef GENESIS_FDNY_MATCHING
+				// The game's engine stayed at this light forever
+				entity = geEntity_EntitySetGetNextEntity(entitySet, entity);
+#endif
+				continue;
+			}
+#endif
 			geVec3d_Subtract(Position,ReferencePoint,&Normal);
 			LP[cnt].Distance = Normal.X * Normal.X    + 
 				Normal.Y * Normal.Y +
@@ -884,7 +1019,11 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
 			{
 				if (P->DoTestRayCollision == GE_TRUE)
 				{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+					if (!Trace_WorldCollisionExact2((geWorld*)World, ReferencePoint, Position, NULL,    NULL, NULL, NULL))
+#else
 					if (!Trace_WorldCollisionExact3((geWorld*)World, ReferencePoint, Position, NULL,    NULL, NULL, NULL))
+#endif
 					{
 						LP[cnt].Color.Red = aLight->color.r;
 						LP[cnt].Color.Green = aLight->color.g;
@@ -909,6 +1048,9 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
 // changed QuestOfDreams 05/02/2004	
 		// 08.05.2004 - begin change gekido
 		// made (geWorld*)World instead of just World for GetEntitySet parameter - had a warning during compile
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		for(i=0; i<P->MaxDynamicLightsToUse && i<cnt; i++) //rush out    when enough lights sorted
+#else
 		entitySet = geWorld_GetEntitySet((geWorld*)World, "spotlight");
 		if (entitySet != NULL)
 			entity = geEntity_EntitySetGetNextEntity(entitySet, entity);
@@ -990,6 +1132,7 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
 		// for(i=0; i<cnt; i++)
 		for(i=0; i<P->MaxDynamicLightsToUse && i<cnt; i++) //rush out    when enough lights sorted
 		{
+#endif
 			for(j=i+1; j<cnt; j++)
 			{
 				if (LP[i].Distance > LP[j].Distance)
@@ -997,7 +1140,9 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
 					gePuppet_Light Swap = LP[j];
 					LP[j] = LP[i];
 					LP[i] = Swap;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 				}
+#endif
 			}
 		}
 		
@@ -1032,8 +1177,10 @@ static int  GENESISCC gePuppet_ComputeAmbientLight(
      Ambient light is leeking into objects that should not receive light, each object     
      will have it's own ambient property so ONLY those objects that should receive,       
      do receive ambient light.                                                          */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	     *pcAmbient = *Ambient;
 		 gePuppet_StaticLightGrp.Ambient = *Ambient;
+#endif
 
 	}
 	return 0;
@@ -1151,6 +1298,7 @@ static void GENESISCC gePuppet_SetVertexColor(
 
 /*	01/08/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static void GENESISCC gePuppet_SetVertexColorDot3( GE_LVertex *v, int16 VertexIndex, const geXForm3d *Mdl2WldXFA, const geBodyInst *BI, int16 LightType, geBoolean *Reset )
 {
 	geVec3d tempPosition;
@@ -1196,6 +1344,7 @@ static void GENESISCC gePuppet_SetSphereMapUV (	GE_LVertex *v, geVec3d *vNormal,
         v->v = (SphereNormal.Y/2) + 0.5f;
 
 } 
+#endif
 
 static void GENESISCC gePuppet_DrawShadow(const gePuppet *P, 
 						const gePose *Joints, 
@@ -1222,7 +1371,9 @@ static void GENESISCC gePuppet_DrawShadow(const gePuppet *P,
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
     geTClip_SetOverallAlpha ( P->OverallAlpha );
+#endif
 	
 	{
 		geVec3d			Pos1, Pos2;
@@ -1251,13 +1402,21 @@ static void GENESISCC gePuppet_DrawShadow(const gePuppet *P,
 	   		Impact = Collision.Impact;
    		//else
 	   		//return;
+#ifndef GENESIS_FDNY_MATCHING
+		// The game's engine left the plane unset
+		if (!GoodImpact)
+			return;
+		Plane.Normal = Collision.Plane.Normal;
+#endif
 	}
 
 	Impact.Y += 1.0f;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	v[0].r = v[0].b = v[0].g = 0.0f;
 	v[1].r = v[1].b = v[1].g = 0.0f;
 	v[2].r = v[2].b = v[2].g = 0.0f;
+#endif
 
 #ifdef SHADOW_MAP
 	{
@@ -1322,11 +1481,11 @@ static void GENESISCC gePuppet_DrawShadow(const gePuppet *P,
 		
 		geTClip_SetTexture(P->ShadowMap);
 
-		geTClip_Triangle(s);
+		geTClip_Triangle(s, 0);
 		s[1] = s[2];
 		s[2] = s[3];
 
-		geTClip_Triangle(s);
+		geTClip_Triangle(s, 0);
 	}
 #endif
 	
@@ -1464,7 +1623,11 @@ static void GENESISCC gePuppet_DrawShadow(const gePuppet *P,
 							v[j].u = ( SV->SVU * P->internal_env.PercentPuppet );
 							v[j].v = ( SV->SVV * P->internal_env.PercentPuppet );
 							
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+							if( P->internal_env.Supercede && PM->MaterialName[0] == 'g' )
+#else
 							if( P->internal_env.Supercede && !strncmp(PM->MaterialName,"env_", 4))
+#endif
 							{
 								v[j].u += ( (G->NormalArray[ *List ]).X * P->internal_env.PercentMaterial);
 								v[j].v += ( (G->NormalArray[ *List ]).Y * P->internal_env.PercentMaterial);
@@ -1480,7 +1643,11 @@ static void GENESISCC gePuppet_DrawShadow(const gePuppet *P,
 							v[j].u = SV->SVU;
 							v[j].v = SV->SVV;
 							
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+							if( P->internal_env.Supercede && PM->MaterialName[0] == 'g' )
+#else
 							if( P->internal_env.Supercede && !strncmp(PM->MaterialName,"env_", 4))
+#endif
 							{
 								v[j].u += ( (G->NormalArray[ *List ]).X * P->internal_env.PercentMaterial);
 								v[j].v += ( (G->NormalArray[ *List ]).Y * P->internal_env.PercentMaterial);
@@ -1493,7 +1660,7 @@ static void GENESISCC gePuppet_DrawShadow(const gePuppet *P,
 			
 				if ((v[0].a > 0) && (v[1].a > 0) && (v[2].a > 0))
 					{
-						geTClip_Triangle(v);
+						DrawClipped(v);
 					}
 			}
 		assert( ((uint32)List) - ((uint32)G->FaceList) == (uint32)(G->FaceListSize) );
@@ -1516,7 +1683,11 @@ void GENESISCC gePuppet_SetEnvironmentOptions( gePuppet *P, geEnvironmentOptions
 	P->internal_env.PercentEnvironment = envop->PercentEnvironment;
 // changed QD bug fix
 //	P->internal_env.PercentMaterial = envop->PercentEnvironment;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	P->internal_env.PercentMaterial = envop->PercentEnvironment;
+#else
 	P->internal_env.PercentMaterial = envop->PercentMaterial;
+#endif
 	P->internal_env.PercentPuppet = envop->PercentPuppet;
 }
 
@@ -1529,6 +1700,9 @@ geEnvironmentOptions GENESISCC gePuppet_GetEnvironmentOptions( gePuppet *P )
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
 	
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+int32		NumClips;
+#else
 geBoolean GENESISCC gePuppet_AddToGList ( const GE_TLVertex *Points, int NumPoints, const geBitmap *Bitmap, uint32 Flags, geBoolean Flush )
 {
 	static gePoly *PuppetTransPolyList = NULL;
@@ -1734,6 +1908,7 @@ geBoolean GENESISCC gePuppet_IsTransparent ( const geFloat OverallAlpha, const g
 
 	return PuppetIsTransparent;
 }  
+#endif
 
 //****
 //changed QD Clipping
@@ -1760,9 +1935,19 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 						geEngine *Engine, 
 						geWorld *World, 
 						const geCamera *Camera, 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+						Frustum_Info *FInfo, uint32 RenderFlags)
+#else
 						Frustum_Info *FInfo)
+#endif
 {
 	int32		ClipFlags;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geVec3d     Scale;
+	const geXFArray *JointTransforms;
+
+	const geBodyInst_Geometry *G;
+#else
 	const geXFArray *JointTransforms;
 	const geBodyInst_Geometry *G;
 	geVec3d     Scale;
@@ -1788,6 +1973,7 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 	
 	JointTransforms = gePose_GetAllJointTransforms(Joints);
 	XFA = geXFArray_GetElements(JointTransforms, &BoneCount);
+#endif
 
 	assert( P      );
 	assert( Engine );
@@ -1802,6 +1988,24 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 	gePose_GetScale(Joints,&Scale);
 // changed QD Clipping
 	//G = geBodyInst_GetGeometry(P->BodyInstance, &Scale, JointTransforms, 0, NULL);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	G = geBodyInst_GetGeometry(P->BodyInstance, &Scale, JointTransforms, 0, NULL);
+
+	// Setup clip flags...
+	ClipFlags = 0xffff;
+
+	{
+		geExtBox	MinMaxs;
+		//geVec3d		d1, d2, d3;
+		GFX_Plane	*Planes;
+		int32		k;
+		geVec3d		Expand = {150.0f, 150.f, 150.0f};
+		int32		OriginalClips;
+
+		OriginalClips = NumClips;
+
+		MinMaxs = *Box;
+#else
 	G = geBodyInst_GetGeometry(P->BodyInstance, &Scale, JointTransforms, 0, Camera);
 
 	if (G == NULL)
@@ -1820,6 +2024,7 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 		//geVec3d		d1, d2, d3;
 		GFX_Plane	*Planes;
 		int32		k;
+#endif
 		//geVec3d		Expand = {150.0f, 150.f, 150.0f};
 		//int32		OriginalClips;
 
@@ -1836,10 +2041,18 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 			Planes->Type = PLANE_ANY;
 			
 			//Side = Trace_BoxOnPlaneSide(&MinMaxs.Min, &MinMaxs.Max, Planes);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			Side = Trace_BoxOnPlaneSide(&MinMaxs.Min, &MinMaxs.Max, Planes);
+
+			if (Side == PSIDE_BACK)
+			{
+				NumClips = OriginalClips;
+#else
 			Side = Trace_BoxOnPlaneSide(&(G->Mins), &(G->Maxs), Planes);
 
 			if (Side == PSIDE_BACK)
 			{
+#endif
 				//NumClips = OriginalClips;
 				return GE_TRUE;
 			}
@@ -1850,6 +2063,19 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 			}
 			//else
 			//	NumClips++;			
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			else
+				NumClips++;
+
+		}
+	}
+
+	if (G == NULL)
+	{
+		geErrorLog_Add(ERR_PUPPET_RENDER, NULL);
+		return GE_FALSE;
+	}
+#else
 		}
 	}
 // end change
@@ -1868,6 +2094,7 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 	}
 
 	gePuppet_IsTransparent ( P->OverallAlpha, MaterialArray, MaterialIsTransparent, MaterialCount );
+#endif
 
 	{
 		int32			NumFaces;
@@ -1932,7 +2159,15 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
      will have it's own ambient property so ONLY those objects that should receive,       
      do receive ambient light.                                                          
 		gePuppet_StaticLightGrp.StaticLightCount = gePuppet_ComputeAmbientLight(P,World,&(gePuppet_StaticLightGrp.Ambient),gePuppet_StaticLightGrp.StaticLights,&(RootTransform.Translation)); */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		gePuppet_StaticLightGrp.StaticLightCount = gePuppet_ComputeAmbientLight(P,
+																			   World,
+																			   &(gePuppet_StaticLightGrp.Ambient),
+																			   gePuppet_StaticLightGrp.StaticLights,
+																			   &(RootTransform.Translation));
+#else
 		gePuppet_StaticLightGrp.StaticLightCount = gePuppet_ComputeAmbientLight(P,World,(gePuppet_Color *) &(P->Ambient),gePuppet_StaticLightGrp.StaticLights,&(RootTransform.Translation));
+#endif
 
 	 	NumFaces	= G->FaceCount;
 		List		= G->FaceList;
@@ -1940,7 +2175,11 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 		// For each face, clip it to the view frustum supplied...
 		for (i=0; i<NumFaces; i++)
 		{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			#define MAX_TEMP_VERTS		128
+#else
 			#define MAX_TEMP_VERTS		30		// To be safe...
+#endif
 
 			int32				Length1, Length2, v, p;
 			geVec3d				Dest1[MAX_TEMP_VERTS], *pDest1;
@@ -1952,6 +2191,9 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 			GFX_Plane			*FPlanes;
 			geBodyInst_Index		Command, Material;
 			gePuppet_Material	*PM;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			geFloat				Dist;
+#endif
 // changed QD Clipping
 			//geFloat				Dist;
 
@@ -1969,6 +2211,7 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 
 // changed QD Clipping
 			// backface culling
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			{
 				geBodyInst_Index *List2;
 				
@@ -1995,6 +2238,7 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 					continue;
 				}
 			}
+#endif
 // end change
 
 			Length1 = 3;					//FIXME:  I'm assuming numverts == 3
@@ -2010,6 +2254,9 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 
 /*	01/08/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				SVert = &G->SkinVertexArray[*List];
+#else
 				geBodyInst_Index vIndex = *List;
 
 /*	03/15/2004 Wendell Buckner
@@ -2018,6 +2265,7 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 				//	geBodyInst_Index nIndex;
 
 				SVert = &G->SkinVertexArray[vIndex];
+#endif
 
 				List++;
 
@@ -2026,6 +2274,24 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 				assert( ((geFloat)fabs(1.0-geVec3d_Length( &(G->NormalArray[ *List ] ))))< 0.001f );
 
 				//Environment mapping code...
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				gePuppet_StaticLightGrp.SurfaceNormal = (G->NormalArray[ *List ]);
+
+				List++;
+
+				//gePuppet_SetVertexColor2(P,PM,&Ambient,SurfaceNormal, Lights,LightCount, pTexVerts);
+				gePuppet_SetVertexColor(&lvert,SVert->ReferenceBoneIndex);
+				pTexVerts->r = lvert.r;
+				pTexVerts->g = lvert.g;
+				pTexVerts->b = lvert.b;
+				//Environment mapping code...
+				if( P->internal_env.UseEnvironmentMapping )
+				{
+					pTexVerts->u = ( SVert->SVU * P->internal_env.PercentPuppet );
+					pTexVerts->v = ( SVert->SVV * P->internal_env.PercentPuppet );
+
+					if( P->internal_env.Supercede && PM->MaterialName[0] == 'g' )
+#else
 				pTexVerts->u = SVert->SVU;
 				pTexVerts->v = SVert->SVV;
 
@@ -2036,15 +2302,18 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 					if( P->internal_env.Supercede)
 					{
 						if(!strncmp(PM->MaterialName,"env_", 4))
+#endif
 						{
 							pTexVerts->u += ( (G->NormalArray[ *List ]).X * P->internal_env.PercentMaterial);
 							pTexVerts->v += ( (G->NormalArray[ *List ]).Y * P->internal_env.PercentMaterial);
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 						}
 						else
 						{
 							pTexVerts->u = SVert->SVU;
 							pTexVerts->v = SVert->SVV;
 						}
+#endif
 					}
 					else
 					{
@@ -2057,6 +2326,32 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 /*	03/15/2004 Wendell Buckner
     SPHEREMAPPING */
 			//	nIndex = *List;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				else
+				{
+					pTexVerts->u = SVert->SVU;
+					pTexVerts->v = SVert->SVV;
+
+					if( P->internal_env.Supercede && PM->MaterialName[0] == 'g' )
+					{
+						pTexVerts->u += ( (G->NormalArray[ *List ]).X * P->internal_env.PercentMaterial);
+						pTexVerts->v += ( (G->NormalArray[ *List ]).Y * P->internal_env.PercentMaterial);
+					}
+				}
+			}
+
+			geVec3d_Subtract(&Verts[2], &Verts[1], &v1);
+			geVec3d_Subtract(&Verts[0], &Verts[1], &v2);
+			geVec3d_CrossProduct(&v1, &v2, &v3);
+			geVec3d_Normalize(&v3);
+
+			Dist = geVec3d_DotProduct(&v3, &Verts[0]);
+
+			Dist = geVec3d_DotProduct(&v3, geCamera_GetPov(Camera)) - Dist;
+
+			if (Dist <= 0)
+				continue;
+#else
 				gePuppet_StaticLightGrp.SurfaceNormal = (G->NormalArray[ *List ]);
 									
 			//	List++;
@@ -2085,6 +2380,7 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 				List++;
 // end change	
 			}
+#endif
 			
 			pDest1 = Verts;
 			pDest2 = Dest2;
@@ -2101,7 +2397,11 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 				assert(Length1 < MAX_TEMP_VERTS);
 
 				if (!Frustum_ClipToPlaneUVRGBA(FPlanes, pDest1, pDest2, pTex1, pTex2, Length1, &Length2))
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+					Length2 = 0;
+#else
 					break;
+#endif
 
 				assert(Length2 < MAX_TEMP_VERTS);
 				
@@ -2137,7 +2437,15 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 
 			// Project the face, and combine tex coords into one structure (Clipped1)
 			//Frustum_ProjectRGBA(pDest2, pTex1, (DRV_TLVertex*)ScreenPts, Length1, Camera);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			for (v=0; v<Length1; v++)
+				geCamera_Transform(Camera, &pDest1[v], &pDest2[v]);
+
+			// Project the face, and combine tex coords into one structure (Clipped1)
+			Frustum_ProjectRGBA(pDest2, pTex1, (DRV_TLVertex*)ScreenPts, Length1, Camera);
+#else
 			Frustum_ProjectRGBA(pDest1, pTex1, (DRV_TLVertex*)ScreenPts, Length1, Camera);
+#endif
 // end change
 			// LWM_ACTOR_RENDERING
 			#if 1
@@ -2149,6 +2457,7 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) *
              geEngine_RenderPoly(Engine, (GE_TLVertex*)ScreenPts, Length1, PM->Bitmap, 0 );*/
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			if ( MaterialIsTransparent[Material] )
 /* 08/10/2004 Wendell Buckner
     BUG FIX: Dumb copy/paste bug! 
@@ -2156,6 +2465,9 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 				gePuppet_AddToGList ( (GE_TLVertex *)ScreenPts, Length1, PM->Bitmap, 0, GE_FALSE );
 			else
 				geEngine_RenderPoly(Engine, (GE_TLVertex*)ScreenPts, Length1, PM->Bitmap, 0 );
+#else
+			gePuppet_DrawPoly(PM->Bitmap, (DRV_TLVertex*)ScreenPts, Length1, RenderFlags);
+#endif
 		}
 	}
 
@@ -2169,9 +2481,11 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	gePuppet_AddToGList ( NULL, 0, NULL, 0, GE_TRUE ); 
 	geRam_Free ( MaterialArray );
     geRam_Free ( MaterialIsTransparent );
+#endif
 
 	return GE_TRUE;
 }
@@ -2194,8 +2508,13 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 							geEngine *Engine, 
 							geWorld *World, 
 							const geCamera *Camera, 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+							geExtBox *TestBox,
+							uint32 RenderFlags)
+#else
 							geExtBox *TestBox, 
 							Frustum_Info *FInfo)
+#endif
 {
 	const geXFArray *JointTransforms;
 	geVec3d Scale;
@@ -2205,6 +2524,11 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 	geRect ClippingRect;
 	geBoolean Clipping = GE_TRUE;
 // changed QD Clipping
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	#define BACK_EDGE (1.0f)
+
+	const geBodyInst_Geometry *G;
+#else
 	int32 ClipFlags;
 
 	//char name[128];
@@ -2237,6 +2561,7 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 
 	JointTransforms = gePose_GetAllJointTransforms(Joints);
 	XFA = geXFArray_GetElements(JointTransforms, &BoneCount);
+#endif
 
 	assert( P      );
 	assert( Engine );
@@ -2318,6 +2643,12 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 				// not gonna draw: box is not visible.
 				// changed QD Shadows
 				// actor is not visible on screen but may cast a shadow that is visible
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				return GE_TRUE;
+			}
+
+		} else
+#else
 				((gePuppet*)P)->UpdateBodyG = GE_TRUE;
 				// end change
 				return GE_TRUE;
@@ -2325,6 +2656,7 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 			
 		} 
 		else 
+#endif
 		{
 			if ( (Maxs.X < ClippingRect.Left) 
 				|| (Mins.X > ClippingRect.Right)
@@ -2335,7 +2667,9 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 				// not gonna draw: box is not visible.
 				// changed QD Shadows
 				// actor is not visible on screen but may cast a shadow that is visible
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 				((gePuppet*)P)->UpdateBodyG = GE_TRUE;
+#endif
 				// end change
 				return GE_TRUE;
 			}
@@ -2343,6 +2677,14 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 	} 
 
 	Engine->DebugInfo.NumActors++;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geTClip_SetupEdges(Engine,
+						(geFloat)ClippingRect.Left,
+						(geFloat)ClippingRect.Right,
+						(geFloat)ClippingRect.Top,
+						(geFloat)ClippingRect.Bottom,
+						BACK_EDGE);
+#endif
 // changed QD Clipping
 // geTClip not used anymore...
 /*	geTClip_SetupEdges(Engine,
@@ -2360,15 +2702,40 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 
 // changed QD Shadows
 	//G = geBodyInst_GetGeometry(P->BodyInstance, &Scale, JointTransforms, 0,Camera);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	G = geBodyInst_GetGeometry(P->BodyInstance, &Scale, JointTransforms, 0,Camera);
+
+	if ( G == NULL )
+#else
 	((gePuppet*)P)->BodyG = geBodyInst_GetGeometry(P->BodyInstance, &Scale, JointTransforms, 0, Camera);
 	
 	//if(G == NULL)
 	if(P->BodyG == NULL)
+#endif
 	{
 		geErrorLog_Add(ERR_PUPPET_RENDER, NULL);
 		return GE_FALSE;
 	}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#ifdef ONE_OVER_Z_PIPELINE
+#define TEST_Z_OUT(zzz, edge) 		((zzz) > (edge))
+#define TEST_Z_IN(zzz, edge) 		((zzz) < (edge))
+#pragma message ("test this! this is untested")
+#else
+#define TEST_Z_OUT(zzz, edge) 		((zzz) < (edge))
+#define TEST_Z_IN(zzz, edge) 		((zzz) > (edge))
+#endif
+
+
+	// check for trivial rejection:
+	{
+		if (   (G->Maxs.X < ClippingRect.Left)
+			|| (G->Mins.X > ClippingRect.Right)
+			|| ( TEST_Z_OUT( G->Maxs.Z, BACK_EDGE) )		//test Y last
+			|| (G->Maxs.Y < ClippingRect.Top)
+			|| (G->Mins.Y > ClippingRect.Bottom) )
+#else
 	((gePuppet*)P)->UpdateBodyG = GE_FALSE;
 // end change
 
@@ -2431,10 +2798,37 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 			Side = Trace_BoxOnPlaneSide(&(P->BodyG->Mins), &(P->BodyG->Maxs), Planes);
 
 			if (Side == PSIDE_BACK)
+#endif
 			{
 				return GE_TRUE;
 			}
 			
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if (   (G->Maxs.X < ClippingRect.Right)
+			&& (G->Mins.X > ClippingRect.Left)
+			&& (G->Maxs.Y < ClippingRect.Bottom)
+			&& (G->Mins.Y > ClippingRect.Top)
+			&& ( TEST_Z_IN( G->Mins.Z, BACK_EDGE) ) )
+			{
+				// not gonna clip
+				Clipping = GE_FALSE;
+			}
+		else
+			{
+				Clipping = GE_TRUE;
+			}
+	}
+
+	{
+		GE_LVertex v[3];
+		int i,j,Count;
+		geBodyInst_Index *List;
+		geBodyInst_Index Command;
+		geBodyInst_SkinVertex *SV;
+		geXForm3d RootTransform;
+		gePuppet_Material *PM;
+		geBodyInst_Index Material,LastMaterial;
+#else
 			if (Side == PSIDE_FRONT)
 			{
 				ClipFlags &= ~(1<<k);
@@ -2466,6 +2860,7 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 		geBodyInst_Index *List;
 		//geBodyInst_Index Command;
 		geXForm3d RootTransform;
+#endif
 		//gePuppet_Material *PM;
 		//geBodyInst_Index Material,LastMaterial;
 
@@ -2527,6 +2922,25 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
      will have it's own ambient property so ONLY those objects that should receive,       
      do receive ambient light.                                                          
 		gePuppet_StaticLightGrp.StaticLightCount = gePuppet_ComputeAmbientLight(P,World,&(gePuppet_StaticLightGrp.Ambient),gePuppet_StaticLightGrp.StaticLights ,&(RootTransform.Translation)); */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		gePuppet_StaticLightGrp.StaticLightCount = gePuppet_ComputeAmbientLight(P,
+																			   World,
+																			   &(gePuppet_StaticLightGrp.Ambient),
+																			   gePuppet_StaticLightGrp.StaticLights ,
+																			   &(RootTransform.Translation));
+   		Count = G->FaceCount;
+		List  = G->FaceList;
+		#if 1
+		v[0].a = v[1].a= v[2].a = P->OverallAlpha ;
+		#else
+		v[0].a = v[1].a= v[2].a = 255.0f;
+		#endif
+
+		LastMaterial = -1;
+
+		for (i=0; i<Count; i++)
+		{
+#else
 		gePuppet_StaticLightGrp.StaticLightCount = gePuppet_ComputeAmbientLight(P,World,(gePuppet_Color *)&(P->Ambient),gePuppet_StaticLightGrp.StaticLights ,&(RootTransform.Translation));
 
 // changed QD Shadows
@@ -2558,6 +2972,7 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 			GFX_Plane			*FPlanes;
 			geBodyInst_Index	Command, Material;
 			gePuppet_Material	*PM;
+#endif
 // end change
 			
 			Command = *List;
@@ -2572,6 +2987,35 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 // changed QD Clipping			
 			// facing the camera?
 			{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				geFloat AX,AY,BXMinusAX,BYMinusAY,CYMinusAY,CXMinusAX;
+				geBodyInst_Index *List2;
+
+				List2 = List;
+				SV = &(G->SkinVertexArray[ *List2 ]);
+				AX = SV->SVPoint.X;
+				AY = SV->SVPoint.Y;
+				List2++;
+				List2++;
+
+				SV = &(G->SkinVertexArray[ *List2 ]);
+				BXMinusAX = SV->SVPoint.X - AX;
+				BYMinusAY = SV->SVPoint.Y - AY;
+				List2++;
+				List2++;
+
+				SV = &(G->SkinVertexArray[ *List2 ]);
+				CXMinusAX = SV->SVPoint.X - AX;
+				CYMinusAY = SV->SVPoint.Y - AY;
+				List2++;
+				List2++;
+
+				// ZCROSS is z the component of a 2d vector cross product of ABxAC
+				//#define ZCROSS(Ax,Ay,Bx,By,Cx,Cy)  ((((Bx)-(Ax))*((Cy)-(Ay))) - (((By)-(Ay))*((Cx)-(Ax))))
+
+				// 2d cross product of AB cross AC   (A is vtx[0], B is vtx[1], C is vtx[2]
+				if ( ((BXMinusAX * CYMinusAY) - (BYMinusAY * CXMinusAX)) > 0.0f )
+#else
 				geBodyInst_Index *List2;
 				
 				List2 = List;
@@ -2595,6 +3039,7 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 				geVec3d_Normalize(&v3);
 
 				if(geVec3d_DotProduct(&v3, &Verts[0]) >= 0.0f)
+#endif
 				{
 					List = List2;
 					continue;
@@ -2604,6 +3049,38 @@ geBoolean GENESISCC gePuppet_Render(	const gePuppet *P,
 // changed QD
 // LastMaterial is always -1
 		//	if ( Material != LastMaterial )
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			if ( Material != LastMaterial )
+			{
+				PM = &(P->MaterialArray[Material]);
+				geTClip_SetTexture(PM->Bitmap);
+				gePuppet_StaticLightGrp.MaterialColor = PM->Color;
+			}
+
+			for (j=0; j<3; j++)
+			{
+				SV = &(G->SkinVertexArray[ *List ]);
+				List++;
+
+				v[j].X = SV->SVPoint.X;
+				v[j].Y = SV->SVPoint.Y;
+
+				v[j].Z = SV->SVPoint.Z;
+				v[j].u = SV->SVU;
+				v[j].v = SV->SVV;
+
+//				assert( ((geFloat)fabs(1.0-geVec3d_Length( &(G->NormalArray[ *List ] ))))< 0.001f );
+
+				gePuppet_StaticLightGrp.SurfaceNormal = (G->NormalArray[ *List ]);
+				List++;
+
+				gePuppet_SetVertexColor(&(v[j]),SV->ReferenceBoneIndex);
+			}
+
+			if (Clipping)
+			{
+				DrawClipped(v);
+#else
 			{
 				PM = &(P->MaterialArray[Material]);
 // changed QD Clipping
@@ -2654,9 +3131,17 @@ ll Buckner
 							//pTexVerts->v += ( (G->NormalArray[*List]).Y * P->internal_env.PercentMaterial);
 							pTexVerts->u += ( (P->BodyG->NormalArray[*List]).X * P->internal_env.PercentMaterial);
 							pTexVerts->v += ( (P->BodyG->NormalArray[*List]).Y * P->internal_env.PercentMaterial);
+#endif
 						}
 						else
 						{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				gePuppet_DrawPoly(PM->Bitmap, (DRV_TLVertex *)v, 3, RenderFlags);
+			}
+
+		}
+		assert( ((uint32)List) - ((uint32)G->FaceList) == (uint32)(G->FaceListSize) );
+#else
 							pTexVerts->u = SV->SVU;
 							pTexVerts->v = SV->SVV;
 						}
@@ -2766,6 +3251,7 @@ ll Buckner
 		}
 		//assert( ((uint32)List) - ((uint32)G->FaceList) == (uint32)(G->FaceListSize) );
 		assert( ((uint32)List) - ((uint32)P->BodyG->FaceList) == (uint32)(P->BodyG->FaceListSize) );
+#endif
 	}
 
 	if (P->DoShadow)
@@ -2800,6 +3286,9 @@ ll Buckner
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	return GE_TRUE;
+#else
 	gePuppet_AddToGList ( NULL, 0, NULL, 0, GE_TRUE ); 
 	geRam_Free ( MaterialArray );
     geRam_Free ( MaterialIsTransparent );
@@ -3168,6 +3657,7 @@ void GENESISCC gePuppet_SetStencilShadow(gePuppet *P, geBoolean DoStencilShadow)
 	assert( (DoStencilShadow==GE_FALSE) || (DoStencilShadow==GE_TRUE));
 
 	P->DoStencilShadow = DoStencilShadow;
+#endif
 }
 // end change 
 

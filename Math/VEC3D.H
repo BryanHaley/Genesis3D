@@ -33,9 +33,10 @@ typedef struct
 	geFloat X, Y, Z;
 } geVec3d;
 
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(GENESIS_FDNY_MATCHING)
 GENESISAPI	geFloat GENESISCC   geVec3d_GetElement(geVec3d *V, int Index);
-#else
+#endif
+#ifdef NDEBUG
 	#define geVec3d_GetElement(Vector,Index)  (* ((&((Vector)->X)) +  (Index) ))
 #endif
 
@@ -62,8 +63,19 @@ GENESISAPI geFloat GENESISCC	geVec3d_DistanceBetween(const geVec3d *V1, const ge
 
 GENESISAPI geBoolean GENESISCC	geVec3d_IsValid(const geVec3d *V);
 
+// The original's compiler added the last product first. The last digit depends on the order.
+#ifdef GENESIS_FDNY_BEHAVIOR
+#define GE_SUM3(A, B, C)	((C) + (B) + (A))
+#else
+#define GE_SUM3(A, B, C)	A + B + C
+#endif
+
 #ifdef __cplusplus
 }
+#endif
+
+#if (defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)) && defined(BUILDGENESIS) && !defined(GE_VEC3D_EXPORTS)
+#include "Vec3dInline.h"
 #endif
 
 #endif

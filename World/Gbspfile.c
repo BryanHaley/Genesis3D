@@ -23,6 +23,7 @@
 #include <assert.h>
 
 #include "GBSPFile.h"
+#include "WBitmap.h"
 #include "Vec3d.h"
 #include "Ram.h"
 #include "System.h"
@@ -152,6 +153,10 @@ static geBoolean ReadChunk(GBSP_BSPData *BSP, GBSP_Chunk *Chunk, geVFile *f)
 			}
 			BSP->NumGFXNodes = Chunk->Elements;
 			BSP->GFXNodes = (GFX_Node*)geRam_Allocate(sizeof(GFX_Node)*BSP->NumGFXNodes);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			BSP->NodeHasSky = (int32*)geRam_Allocate(sizeof(int32)*BSP->NumGFXNodes);
+			memset(BSP->NodeHasSky, 0, sizeof(int32)*BSP->NumGFXNodes);
+#endif
 			if (!ReadChunkData(Chunk, (void*)BSP->GFXNodes, f))
 				return GE_FALSE;
 			break;
@@ -481,6 +486,47 @@ static geBoolean ReadChunk(GBSP_BSPData *BSP, GBSP_Chunk *Chunk, geVFile *f)
 	return TRUE;
 }
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//=====================================================================================
+//	MarkSkyNodes_r
+//	Finds the nodes with a sky face. They are drawn however far away they are
+//=====================================================================================
+static geBoolean MarkSkyNodes_r(GBSP_BSPData *BSP, int32 Node)
+{
+	GFX_Node	*pNode;
+	int32		i, HasSky;
+
+	pNode = &BSP->GFXNodes[Node];
+
+	if (pNode->Children[0] > 0)
+	{
+		if (!MarkSkyNodes_r(BSP, pNode->Children[0]))
+			return GE_FALSE;
+	}
+
+	if (pNode->Children[1] > 0)
+	{
+		if (!MarkSkyNodes_r(BSP, pNode->Children[1]))
+			return GE_FALSE;
+	}
+
+	HasSky = GE_FALSE;
+
+	for (i=0; i<pNode->NumFaces; i++)
+	{
+		if (BSP->GFXTexInfo[BSP->GFXFaces[pNode->FirstFace+i].TexInfo].Flags & TEXINFO_SKY)
+		{
+			HasSky = GE_TRUE;
+			break;
+		}
+	}
+
+	BSP->NodeHasSky[Node] = HasSky;
+
+	return GE_TRUE;
+}
+#endif
+
 //========================================================================================
 //	GBSP_LoadGBSPFile
 //========================================================================================
@@ -503,6 +549,11 @@ BOOL GBSP_LoadGBSPFile(geVFile *File, GBSP_BSPData *BSP)
 			break;
 	}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (BSP->NumGFXNodes > 0)
+		return MarkSkyNodes_r(BSP, 0);
+#endif
+
 	return TRUE;
 }
 
@@ -522,6 +573,10 @@ BOOL GBSP_FreeGBSPFile(GBSP_BSPData *BSP)
 
 	if (BSP->GFXNodes)
 		geRam_Free(BSP->GFXNodes);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (BSP->NodeHasSky)
+		geRam_Free(BSP->NodeHasSky);
+#endif
 	if (BSP->GFXBNodes)
 		geRam_Free(BSP->GFXBNodes);
 	if (BSP->GFXLeafs)

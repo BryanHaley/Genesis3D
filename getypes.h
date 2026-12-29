@@ -40,20 +40,30 @@ extern "C" {
 //
 // Actor flags (geWorld_AddActor)
 //
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+// The first ten bits are GE_RENDER_* flags for its polygons
+#define GE_ACTOR_RENDER_NORMAL			(1<<10)		// Render in normal views
+#define GE_ACTOR_RENDER_MIRRORS			(1<<11)		// Render in mirror views
+#define GE_ACTOR_RENDER_ALWAYS			(1<<12)		// Render always, skipping all visibility tests
+#define GE_ACTOR_COLLIDE				(1<<13)		// Collide when calling geWorld_Collision
+#else
 #define GE_ACTOR_RENDER_NORMAL			(1<<0)		// Render in normal views
 #define GE_ACTOR_RENDER_MIRRORS			(1<<1)		// Render in mirror views
 #define GE_ACTOR_RENDER_ALWAYS			(1<<2)		// Render always, skipping all visibility tests
 #define GE_ACTOR_COLLIDE				(1<<3)		// Collide when calling geWorld_Collision
+#endif
 
 //MRB BEGIN
 //geSprite
 //
 // Sprite flags (geSprite_AddSprite)
 //
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 #define GE_SPRITE_RENDER_NORMAL			(1<<0)		// Render in normal views
 #define GE_SPRITE_RENDER_MIRRORS		(1<<1)		// Render in mirror views
 #define GE_SPRITE_RENDER_ALWAYS			(1<<2)		// Render always, skipping all visibility tests
 #define GE_SPRITE_COLLIDE						(1<<3)		// Collide when calling geWorld_Collision
+#endif
 //MRB END
 
 typedef struct
@@ -72,8 +82,13 @@ typedef struct
 #define GE_MODEL_RENDER_MIRRORS			(1<<1)		// Render in mirror views
 #define GE_MODEL_RENDER_ALWAYS			(1<<2)		// Render always, skipping all visibility tests
 #define GE_MODEL_COLLIDE				(1<<3)		// Collide when calling geWorld_Collision
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define GE_MODEL_NO_COLLIDE				(1<<4)		// Lets everything through
+#define GE_MODEL_RENDER_IN_LEAF			(1<<5)		// When open, render only if the leaf at its center is visible
+#endif
 
 //MRB BEGIN
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 typedef struct
 {
 	geFloat				r, g, b;
@@ -83,6 +98,7 @@ typedef struct
 {
 	geFloat				u, v;
 } geUV;
+#endif
 //MRB END
 
 typedef struct
@@ -107,6 +123,7 @@ typedef struct
 //MRB BEGIN
 typedef struct
 {
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geFloat X;
 	geFloat Y;
 } geCoordinate;
@@ -115,6 +132,7 @@ typedef struct
 // Lit vertex
 typedef struct
 {
+#endif
 	// FIXME:  Convert 3d X,Y,Z to geVec3d
 	geFloat X, Y, Z;									// 3d vertex
 	geFloat u, v;										// Uv's

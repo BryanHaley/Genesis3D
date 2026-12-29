@@ -107,11 +107,13 @@ geBoolean	Ret = GE_TRUE;
 
 /* 02/18/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
             geBitmap_DetachBumpmapFromDriverDot3(Bmp );
 
 /* 04/07/2003 Wendell Buckner
     BUMPMAPPING */
             geBitmap_DetachBumpmapFromDriver(Bmp );
+#endif
 
 			if (!geBitmap_DetachDriver(Bmp, GE_TRUE))
 				Ret = GE_FALSE;
@@ -124,6 +126,7 @@ geBoolean	Ret = GE_TRUE;
 
 /* 02/18/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
             geBitmap_DestroyBumpmapDot3 ( Bmp );
 
 /* 11/28/2003 Wendell Buckner 	
@@ -134,6 +137,7 @@ geBoolean	Ret = GE_TRUE;
 
              if ( BumpBmpAlt ) geBitmap_Destroy( &(BumpBmpAlt) );
             }
+#endif
 
 			while(TimesAdded --)
 			{
@@ -228,6 +232,7 @@ int MembersAttached;
     BUMPMAPPING 
      HAVE TO WAIT UNTIL ALL BUMPMAPS HAVE BEEN ATTACHED BEFORE LINKING DRIVERHANDLES TOGETHER...
      THAT'S WHY WE HAVE TO GO THROUGH THE LIST AGAIN... */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	pNode = NULL;
 	while( (pNode = Hash_WalkNext(pList->Hash,pNode)) != NULL )
 	{
@@ -241,6 +246,7 @@ int MembersAttached;
 
 	 geBitmap_AttachBumpmapToDriver(Bmp);
 	}	
+#endif
 
 	return GE_TRUE;
 }
@@ -266,11 +272,13 @@ int MembersAttached;
 
 /* 02/18/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
         geBitmap_DetachBumpmapFromDriverDot3(Bmp );
 
 /* 04/07/2003 Wendell Buckner
     BUMPMAPPING */
         geBitmap_DetachBumpmapFromDriver(Bmp );
+#endif
 
 		if (!geBitmap_DetachDriver(Bmp, GE_TRUE))
 			Ret = GE_FALSE;
@@ -398,17 +406,20 @@ uint32 Key;
 	{
 /* 02/18/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		geBitmap_DetachBumpmapFromDriverDot3(Bitmap );
 
 /* 04/07/2003 Wendell Buckner
     BUMPMAPPING*/
         geBitmap_DetachBumpmapFromDriver(Bitmap );
+#endif
 
 		if ( ! geBitmap_DetachDriver(Bitmap, GE_TRUE) )
 		{
 			geErrorLog_AddString(-1, "BitmapList_Remove:  geBitmap_DetachDriver failed.", NULL);
 			return GE_FALSE;
 		}
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	}
 
 	/* 02/18/2004 Wendell Buckner
@@ -422,6 +433,7 @@ uint32 Key;
      BumpBmpAlt = geBitmap_DestroyBumpmap ( Bitmap );
 
      if ( BumpBmpAlt ) geBitmap_Destroy( &(BumpBmpAlt) );
+#endif
     }
 
 	geBitmap_Destroy(&Bitmap);

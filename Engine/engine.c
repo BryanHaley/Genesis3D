@@ -58,6 +58,7 @@
 #include "Bitmap._h"
 #include "World.h"
 #include "log.h"
+#include "PolyQueue.h"
 
 //#define DO_ADDREMOVE_MESSAGES
 #ifndef _DEBUG
@@ -147,6 +148,7 @@ GENESISAPI geBoolean geEngine_SetFogEnable(geEngine *Engine, geBoolean Enable, g
 	Engine->FogEnd = End;
 
 	return geEngine_UpdateFogEnable(Engine);
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 }
 
 //=====================================================================================
@@ -174,6 +176,7 @@ GENESISAPI geBoolean geEngine_SetClearColor(geEngine *Engine, geFloat r, geFloat
 	Engine->ClearB = b;
 
 	return geEngine_UpdateClearColor(Engine);
+#endif
 }
 
 void geEngine_UpdateGamma(geEngine *Engine)
@@ -562,7 +565,11 @@ GENESISAPI geBoolean GENESISCC geEngine_DrawAlphaBitmap(
                          4, 
                          pBitmap,
                          ( Alpha != 255 ? DRV_RENDER_ALPHA : 0 ) | 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			DRV_RENDER_CLAMP_UV | 
+#else
 			DRV_RENDER_CLAMP_UV | DRV_RENDER_FLUSH | 
+#endif
 			DRV_RENDER_NO_ZMASK | DRV_RENDER_NO_ZWRITE ); 
 
 	return GE_TRUE;
@@ -586,6 +593,23 @@ GENESISAPI geBoolean geEngine_SetDriverAndMode(	geEngine *Engine,
 		return GE_FALSE;
 
 	// Force a Driver update
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geEngine_SetAllWorldChangedFlag(Engine, GE_TRUE);
+	Engine->Changed = GE_TRUE;
+
+	geEngine_UpdateGamma(Engine);
+	geEngine_UpdateFogEnable(Engine);
+	PolyQueue_Init(Engine->DriverInfo.RDriver);
+
+#ifdef DONT_DO_SPLASH
+	#pragma message("Engine :splash screen disabled")
+	Engine = Engine;
+#else
+	// Do the splash screen
+	if	(DoSplashScreen(Engine, DriverMode) == GE_FALSE)
+		return GE_FALSE;
+#endif
+#else
 	geEngine_SetAllWorldChangedFlag(Engine, GE_TRUE);
 	Engine->Changed = GE_TRUE;
 
@@ -625,6 +649,7 @@ GENESISAPI geBoolean geEngine_SetDriverAndModeNoSplash(	geEngine *Engine,
 
 	geEngine_UpdateGamma(Engine);
 	geEngine_UpdateFogEnable(Engine);
+#endif
 
 	return GE_TRUE;
 }
@@ -714,6 +739,9 @@ Sys_DriverInfo *DrvInfo;
 	}
 
 	// Shutdown the driver
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	PolyQueue_Shutdown();
+#endif
 	DrvInfo->RDriver->Shutdown();
 
 	if (!FreeLibrary(DrvInfo->DriverHandle) )
@@ -752,6 +780,10 @@ GENESISAPI void GENESISCC geEngine_RenderPoly(const geEngine *Engine,
 
 /*  05/05/2003 Wendell Buckner                                                          
      BUMPMAPPING                                                                       	*/
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Ret = Draw_MiscPoly(Engine->DriverInfo.RDriver, (DRV_TLVertex *)Points,
+			NumPoints,TH,Flags, GE_TRUE);
+#else
         geBitmap_SetRenderFlags(Texture, &Flags);
 
 		assert(Engine);
@@ -767,15 +799,15 @@ GENESISAPI void GENESISCC geEngine_RenderPoly(const geEngine *Engine,
 		assert(Flags>=0);
 
 		Ret =
-			Engine->DriverInfo.RDriver->RenderMiscTexturePoly(
-			(DRV_TLVertex*)Points,
+			Draw_MiscPoly(Engine->DriverInfo.RDriver, (DRV_TLVertex*)Points,
 			NumPoints,
 			TH,
-			Flags);
+			Flags, GE_FALSE);
+#endif
 	}
 	else
 	{
-		Ret = Engine->DriverInfo.RDriver->RenderGouraudPoly((DRV_TLVertex *)Points,
+		Ret = Draw_GouraudPoly(Engine->DriverInfo.RDriver, (DRV_TLVertex *)Points,
 			NumPoints,Flags);
 	}
 
@@ -807,10 +839,12 @@ DRV_Driver * Driver;
 
 /* 08/08/2004 Wendell Buckner
      BUG FIX: Allways call geBitmap_SetRenderFlags() before calling a textured rendering function(for embm, dot3, & etc...). */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			geBitmap_SetRenderFlags(Texture, &Flags);
+#endif
 
-			Ret = Driver->RenderMiscTexturePoly((DRV_TLVertex *)pPoints[pn],
-				pNumPoints[pn],TH,Flags);
+			Ret = Draw_MiscPoly(Driver, (DRV_TLVertex *)pPoints[pn],
+				pNumPoints[pn],TH,Flags, GE_TRUE);
 			assert(Ret);
 		}
 	}
@@ -819,12 +853,13 @@ DRV_Driver * Driver;
 		for(pn=0;pn<NumPolys;pn++)
 		{
 			assert(pPoints[pn]);
-			Ret = Driver->RenderGouraudPoly((DRV_TLVertex *)pPoints[pn],
+			Ret = Draw_GouraudPoly(Driver, (DRV_TLVertex *)pPoints[pn],
 				pNumPoints[pn],Flags);
 			assert(Ret);
 		}
 	}
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 }
 
 // changed QD Shadows
@@ -866,6 +901,7 @@ GENESISAPI void GENESISCC geEngine_DrawShadowPoly(geEngine *Engine, GE_RGBA Shad
 	Ret = Engine->DriverInfo.RDriver->DrawShadowPoly(ShadowColor.r, ShadowColor.g, ShadowColor.b, ShadowColor.a);
 
 	assert(Ret == GE_TRUE);
+#endif
 }
 // end change
 
@@ -1662,8 +1698,12 @@ HINSTANCE geEngine_LoadLibrary( const char * lpLibFileName, const char *DriverDi
 return NULL;
 }
  
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+extern GInfo GlobalInfo;		// AHH!!!  Get rid of this!!!
+#else
 #ifdef GLOBALINFO
 extern GInfo GlobalInfo;		// AHH!!!  Get rid of this!!!
+#endif
 #endif
 
 //=====================================================================================
@@ -1744,8 +1784,12 @@ static geBoolean Engine_InitDriver(	geEngine *Engine,
 
 	// We MUST set this! So driver can setup lightmap data when needed...
 	RDriver->SetupLightmap = Light_SetupLightmap;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	RDriver->GlobalInfo = &GlobalInfo;
+#else
 #ifdef GLOBALINFO
 	RDriver->GlobalInfo = &GlobalInfo;
+#endif
 #endif
 
 	strcpy(DLLDriverHook.AppName, Engine->AppName);
@@ -1920,7 +1964,11 @@ GENESISAPI geBoolean geEngine_BeginFrame(geEngine *Engine, geCamera *Camera, geB
 		pDrvRect = NULL;
 
 //	if (!Engine->DriverInfo.RDriver->BeginScene( ClearScreen , TRUE, pDrvRect))
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (!Engine->DriverInfo.RDriver->BeginScene( ClearScreen , TRUE, pDrvRect))
+#else
 	if (!Engine->DriverInfo.RDriver->BeginScene( ClearScreen , TRUE, TRUE, pDrvRect))
+#endif
 	{
 		geErrorLog_Add(GE_ERR_DRIVER_BEGIN_SCENE_FAILED, NULL);
 		return GE_FALSE;
@@ -1933,6 +1981,35 @@ extern int32	NumExactCast;
 extern int32	NumBBoxCast;
 extern int32	NumGetContents;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//===================================================================================
+//	geEngine_FlushPipeline
+//	Gives the polygons that were collected to the driver
+//===================================================================================
+GENESISAPI geBoolean geEngine_FlushPipeline(geEngine *Engine)
+{
+	if (!Engine || !Engine->DriverInfo.Active)
+	{
+		geErrorLog_Add(GE_ERR_DRIVER_NOT_INITIALIZED, NULL);
+		return GE_FALSE;
+	}
+
+	if (Engine->FrameState != FrameState_Begin)
+		return GE_FALSE;
+
+	PolyQueue_Flush();
+	return GE_TRUE;
+}
+
+//===================================================================================
+//	geEngine_NativeCommand
+//===================================================================================
+GENESISAPI geBoolean geEngine_NativeCommand(geEngine *Engine, geNativeCommand *Command)
+{
+	return Engine->DriverInfo.RDriver->NativeCommand(Command);
+}
+
+#endif
 //===================================================================================
 //	geEngine_EndFrame
 //===================================================================================
@@ -1959,6 +2036,9 @@ GENESISAPI geBoolean geEngine_EndFrame(geEngine *Engine)
 	//Debug = (DRV_Debug*)Engine->DriverInfo.RDriver->LoadMiscTexture;
 	//geEngine_Printf(Engine, 2, 20, "LMap Cycles = %i", Debug->LMapCount[0][0]);
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	PolyQueue_Flush();
+#endif
 	Engine_DrawFontBuffer(Engine);
 
 	if (!Engine->DriverInfo.RDriver->EndScene())
@@ -1979,7 +2059,11 @@ GENESISAPI geBoolean geEngine_EndFrame(geEngine *Engine)
 	by Sys_GetCPUFreq is to large for the following variable make it a large_integer
 	Fix provided by Latex and IronDragon from the genesis3d forum 
 		Fps =  (geFloat)Engine->CPUInfo.Freq / (geFloat)DeltaTic.LowPart; */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Fps =  (geFloat)Engine->CPUInfo.Freq / (geFloat)DeltaTic.LowPart;
+#else
         Fps =  (geFloat)Engine->CPUInfo.Freq.QuadPart / (geFloat)DeltaTic.LowPart;
+#endif
 
 	else 
 		Fps = 100.0f;
@@ -1989,6 +2073,9 @@ GENESISAPI geBoolean geEngine_EndFrame(geEngine *Engine)
 		#define				MAX_FPS_ARRAY		20
 
 		geFloat				AverageFps;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		DRV_CacheInfo		*pCacheInfo;
+#endif
 		//DRV_CacheInfo		*pCacheInfo;
 		static geFloat		FpsArray[MAX_FPS_ARRAY];
 		static int32		NumFps = 0, i;
@@ -2022,9 +2109,46 @@ GENESISAPI geBoolean geEngine_EndFrame(geEngine *Engine)
 																			
 		}
 */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		pCacheInfo = Engine->DriverInfo.RDriver->CacheInfo;
+
+		if (pCacheInfo)
+		{
+			geEngine_Printf(Engine, 2, 2+15*3, "Cache:  %4i/%4i/%4i/%4i/%4i",
+											pCacheInfo->CacheFull,
+											pCacheInfo->CacheRemoved,
+											pCacheInfo->CacheFlushes,
+											pCacheInfo->TexMisses,
+											pCacheInfo->LMapMisses);
+
+		}
+
+		geEngine_Printf(Engine, 2,2+15*4, "Actors : %3i, Models: %3i", Engine->DebugInfo.NumActors, Engine->DebugInfo.NumModels);
+		geEngine_Printf(Engine, 2,2+15*5, "DLights: %3i", Engine->DebugInfo.NumDLights);
+		geEngine_Printf(Engine, 2,2+15*6, "Fog    : %3i", Engine->DebugInfo.NumFog);
+		geEngine_Printf(Engine, 2,2+15*7, "LMap1  : %3i, LMap2  : %3i", Engine->DebugInfo.LMap1, Engine->DebugInfo.LMap2);
+
+		// For now, just display debug info for the first world...
+		if (Engine->NumWorlds)
+		{
+			geWorld_DebugInfo	*Info;
+
+			Info = &Engine->Worlds[0]->DebugInfo;
+			geEngine_Printf(Engine, 2, 2+15*8, "Nodes: %3i/%3i, Leafs: %3i/%3i, Userp: %3i/%3i", Info->NumNodesTraversed1, Info->NumNodesTraversed2, Info->NumLeafsHit1, Info->NumLeafsHit2, Info->NumLeafsWithUserPolys, Info->NumUserPolys);
+			geEngine_Printf(Engine, 2, 2+15*9, "Cast: %3i/%3i, GetC: %3i: %i",  NumExactCast, NumBBoxCast, NumGetContents);
+
+			memset(Info, 0, sizeof(*Info));
+
+			NumExactCast = 0;
+			NumBBoxCast = 0;
+			NumGetContents = 0;
+
+		}
+#else
 		geEngine_Printf(Engine, 2,2+15*3, "Actors : %3i, Models: %3i", Engine->DebugInfo.NumActors, Engine->DebugInfo.NumModels);
 		geEngine_Printf(Engine, 2,2+15*4, "DLights: %3i", Engine->DebugInfo.NumDLights);
 		geEngine_Printf(Engine, 2,2+15*5, "Fog    : %3i", Engine->DebugInfo.NumFog);
+#endif
 //		geEngine_Printf(Engine, 2,2+15*7, "LMap1  : %3i, LMap2  : %3i", Engine->DebugInfo.LMap1, Engine->DebugInfo.LMap2);
 /*
 		// For now, just display debug info for the first world...
@@ -2268,6 +2392,7 @@ geBoolean Engine_SetupPixelFormats(geEngine *Engine)
 /*  08/06/2004 Wendell Buckner                                                           
      DOT3 BUMPMAPPING   (Missing from original source)  
     geBitmap_GetEngineSupport(&Engine->DriverInfo.RDriver->EngineSettings, 0);*/
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
     geBitmap_GetEngineSupport(Engine->DriverInfo.RDriver->EngineSettings, 0);
 
 /* 05/26/2003 Wendell Buckner
@@ -2280,6 +2405,7 @@ geBoolean Engine_SetupPixelFormats(geEngine *Engine)
 
      geBitmap_GetBumpMapPixelFormats ( PixelFormats, NULL, &PixelFormatsLen );
 	}
+#endif
 
 	#define SetupPF( type, flag, alpha )	\
 		if ( PixelArrayPtr = Hack_FindPixelFormat(PixelFormatsArray,PixelFormatsLen,flag,alpha) )	\

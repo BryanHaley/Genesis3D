@@ -45,6 +45,7 @@
 #include "D3DCache.h"
 #include "THandle.h"
 #include "PCache.h"
+#include "D3DState.h"
 
 #undef ATTEMPT
 #define ATTEMPT(x) if (!(x)) goto exit_with_error
@@ -65,10 +66,12 @@ FARPROC					pOldWndProc;
 App_Info	AppInfo;				// Our global structure that knows all... (once initialized)
 
 // start 32 bit changes
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 int BPP32 = 16; // Our bpp variable
 int ZbufferD = 16; // our Z buffer depths
 FILE *stream; // The variable we open our config file to
 int gWidth, gHeight; // Global variables for our width and height
+#endif
 // end 32 bit changes
 
 #define MAX_DRIVERS		64
@@ -188,8 +191,16 @@ BOOL D3DMain_InitD3D(HWND hWnd, const char *DriverName, int32 Width, int32 Heigh
 	unlink(D3DMAIN_LOG_FILENAME);
 
 	D3DMain_Log("=================================================================\n");
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	D3DMain_Log(" D3DDrv v%i.%i\n", DRV_VERSION_MAJOR, DRV_VERSION_MINOR);
+#else
 	D3DMain_Log(" D3DDrv 16 Bit v%i.%i\n", DRV_VERSION_MAJOR, DRV_VERSION_MINOR);
+#endif
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	D3DMain_Log(" Build Date: Mar  4 2002, Time: 22:06:13\n");
+#else
 	D3DMain_Log(" Build Date: "__DATE__", Time: "__TIME__"\n");
+#endif
 	D3DMain_Log("=================================================================\n\n");
 
 	D3DMain_Log("Current Time: %2i:%2i:%2i\n", Time.wHour, Time.wMinute, Time.wSecond);
@@ -223,6 +234,7 @@ BOOL D3DMain_InitD3D(HWND hWnd, const char *DriverName, int32 Width, int32 Heigh
 		fclose(stream);
 	}
 	else */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	{
 		BPP32 = 16;
 		ZbufferD = 16;
@@ -231,6 +243,7 @@ BOOL D3DMain_InitD3D(HWND hWnd, const char *DriverName, int32 Width, int32 Heigh
 	// Set our global width and height to the real width and height
 	gWidth = Width;
 	gHeight = Height;
+#endif
 
 	if (Width == -1 && Height == -1)		// Window Mode
 	{
@@ -242,7 +255,11 @@ BOOL D3DMain_InitD3D(HWND hWnd, const char *DriverName, int32 Width, int32 Heigh
 	}
 	else
 	{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		ATTEMPT(D3DMain_SetDisplayMode(hWnd, Width, Height, 16, TRUE));
+#else
 		ATTEMPT(D3DMain_SetDisplayMode(hWnd, Width, Height, BPP32, TRUE));
+#endif
 	}
 // end 32 bit changes
 
@@ -262,6 +279,10 @@ BOOL D3DMain_InitD3D(HWND hWnd, const char *DriverName, int32 Width, int32 Heigh
 	// Get the surface formats for textures, and 2d surfaces
 	ATTEMPT(D3DMain_GetSurfaceFormats());
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Device_Forget();
+#endif
+
 #if 0		// For selective debugging
 	AppInfo.CanDoMultiTexture = GE_FALSE;
 #else
@@ -271,7 +292,7 @@ BOOL D3DMain_InitD3D(HWND hWnd, const char *DriverName, int32 Width, int32 Heigh
 	D3DMain_Log("--- D3DMain_SetRenderState --- \n");
     
 	// Set some defaults render states
-	LastError = AppInfo.lpD3DDevice->BeginScene();
+	LastError = Device_BeginScene();
 
 	if (LastError != D3D_OK)
 	{
@@ -292,27 +313,27 @@ BOOL D3DMain_InitD3D(HWND hWnd, const char *DriverName, int32 Width, int32 Heigh
 	//D3DMain_SetFogEnable(GE_TRUE, 255.0f, 0.0f, 0.0f, 500.0f, 1500.0f);
 	D3DMain_SetFogEnable(GE_FALSE, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
-	//AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_GREATEREQUAL);
+	Device_SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
+	//Device_SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_GREATEREQUAL);
 
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
-    AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_SPECULARENABLE, FALSE);
+	Device_SetRenderState(D3DRENDERSTATE_TEXTUREPERSPECTIVE, TRUE);
+    Device_SetRenderState(D3DRENDERSTATE_SPECULARENABLE, FALSE);
 
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
+	Device_SetRenderState(D3DRENDERSTATE_DITHERENABLE, TRUE);
 
 #if 0
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_ANTIALIAS, D3DANTIALIAS_SORTINDEPENDENT);
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_EDGEANTIALIAS, TRUE);
+	Device_SetRenderState(D3DRENDERSTATE_ANTIALIAS, D3DANTIALIAS_SORTINDEPENDENT);
+	Device_SetRenderState(D3DRENDERSTATE_EDGEANTIALIAS, TRUE);
 #endif
 	
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
-    AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
+	Device_SetRenderState(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
+    Device_SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
+	Device_SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
 
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEARMIPNEAREST);
-	AppInfo.lpD3DDevice->SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
+	Device_SetRenderState(D3DRENDERSTATE_TEXTUREMIN, D3DFILTER_LINEARMIPNEAREST);
+	Device_SetRenderState(D3DRENDERSTATE_TEXTUREMAG, D3DFILTER_LINEAR);
 
-	LastError = AppInfo.lpD3DDevice->EndScene();
+	LastError = Device_EndScene();
 
 	if (LastError != D3D_OK)
 	{
@@ -397,7 +418,9 @@ extern uint32 CurrentLRU;
 geBoolean D3DMain_Reset(void)
 {
 	THandle_Shutdown();
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	PCache_Reset();
+#endif
 
 	if (!THandle_Startup())
 		return GE_FALSE;
@@ -463,7 +486,11 @@ static HRESULT CALLBACK EnumDisplayModesCallback(LPDDSURFACEDESC2 pddsd, LPVOID 
 	if (!pddsd)
 		return DDENUMRET_OK;
 		
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (pddsd->dwWidth > 1024 || pddsd->dwHeight > 768)
+#else
 	if (pddsd->dwWidth > 1280 || pddsd->dwHeight > 1024)
+#endif
 		return DDENUMRET_OK;
 
 	if (AppInfo.NumModes >= MAX_APP_MODES)
@@ -816,9 +843,15 @@ static BOOL D3DMain_CreateViewPort(int w, int h)
 		memset(&Material, 0, sizeof(D3DMATERIAL));
 
 		Material.dwSize       = sizeof(D3DMATERIAL);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Material.dcvDiffuse.r = Material.dcvAmbient.r = 0.0f;
+		Material.dcvDiffuse.g = Material.dcvAmbient.g = 0.0f;
+		Material.dcvDiffuse.b = Material.dcvAmbient.b = 0.0f;
+#else
 		Material.dcvDiffuse.r = Material.dcvAmbient.r = 255.0f;
 		Material.dcvDiffuse.g = Material.dcvAmbient.g = 255.0f;
 		Material.dcvDiffuse.b = Material.dcvAmbient.b = 255.0f;
+#endif
 		Material.dwRampSize   = 16L; // A default ramp size
 
 	    AppInfo.BackgroundMaterial->SetMaterial(&Material);
@@ -1295,8 +1328,8 @@ typedef struct
 static void GetSurfacePixelMask(DDSURFACEDESC2 *ddsd, D3D_PixelMask *PixelMask)
 {
 	DWORD	red_mask, grn_mask, blu_mask, a_mask;
-	DWORD	red_shift, grn_shift, blu_shift, a_shift;
-	DWORD	red_width, grn_width, blu_width, a_width;
+	DWORD	red_shift, grn_shift, blu_shift, a_shift = 0;
+	DWORD	red_width, grn_width, blu_width, a_width = 0;
 	int		i;
 
 	red_mask = ddsd->ddpfPixelFormat.dwRBitMask;
@@ -1841,6 +1874,12 @@ geBoolean DRIVERCC D3DMain_SetFogEnable(geBoolean Enable, geFloat r, geFloat g, 
 	}
 	else
 	{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Material.dcvDiffuse.r = Material.dcvAmbient.r = 0.0f;
+		Material.dcvDiffuse.g = Material.dcvAmbient.g = 0.0f;
+		Material.dcvDiffuse.b = Material.dcvAmbient.b = 0.0f;
+	}
+#else
 		Material.dcvDiffuse.r = Material.dcvAmbient.r = AppInfo.ClearR/255.0f;
 		Material.dcvDiffuse.g = Material.dcvAmbient.g = AppInfo.ClearG/255.0f;
 		Material.dcvDiffuse.b = Material.dcvAmbient.b = AppInfo.ClearB/255.0f;
@@ -1872,6 +1911,7 @@ geBoolean DRIVERCC D3DMain_SetClearColor(geFloat r, geFloat g, geFloat b)
 	Material.dcvDiffuse.r = Material.dcvAmbient.r = r/255.0f;
 	Material.dcvDiffuse.g = Material.dcvAmbient.g = g/255.0f;
 	Material.dcvDiffuse.b = Material.dcvAmbient.b = b/255.0f;
+#endif
 	
 	Material.dwRampSize = 16L; // A default ramp size
 
@@ -1958,7 +1998,11 @@ static BOOL D3DMain_SetDisplayMode(HWND hWnd, int w, int h, int bpp, BOOL FullSc
 
 	if (FullScreen)
 	{
-		LastError = AppInfo.lpDD->SetCooperativeLevel(hWnd, DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN);// | DDSCL_ALLOWREBOOT);
+		LastError = AppInfo.lpDD->SetCooperativeLevel(hWnd, DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			| DDSCL_ALLOWREBOOT
+#endif
+			);
 		
 		if(LastError != DD_OK ) 
 		{
@@ -2038,6 +2082,9 @@ static BOOL D3DMain_PickDevice(void)
 	// Find a device with the same bpp as the mode set
 
 // start 32 bit change
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Depths = BPPToDDBD(AppInfo.CurrentBpp);
+#else
 	if (gWidth == -1 && gHeight == -1)
 	{
 		// Find a device with the same bpp as the mode set
@@ -2048,6 +2095,7 @@ static BOOL D3DMain_PickDevice(void)
 		// Find a device with the same bpp as the mode set
 		Depths = BPPToDDBD(BPP32);
 	}
+#endif
 
 	//Depths = BPPToDDBD(AppInfo.CurrentBpp);
 // end 32 bit change
@@ -2065,6 +2113,10 @@ static BOOL D3DMain_PickDevice(void)
 
 // start 32 bit changes
 		// Get the Z buffer depth
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if (!(AppInfo.Drivers[i].Desc.dwDeviceZBufferBitDepth & DDBD_16))
+			continue;
+#else
 		if ( ZbufferD == 24)
 		{
 		// Only choose drivers that can create the zbuffer we need
@@ -2077,6 +2129,7 @@ static BOOL D3DMain_PickDevice(void)
 			if (!(AppInfo.Drivers[i].Desc.dwDeviceZBufferBitDepth & DDBD_16))
 				continue;
 		}
+#endif
 		//if (!(AppInfo.Drivers[i].Desc.dwDeviceZBufferBitDepth & DDBD_16))
 			//continue;
 // end 32 bit changes
@@ -2523,10 +2576,14 @@ BOOL FAR PASCAL EnumDriversCB2(GUID FAR *lpGUID, LPSTR lpDriverDesc, LPSTR lpDri
 	}
 
 	// Save name
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	sprintf(pDriver->Name, "(D3D)%s", lpDriverDesc);
+#else
 #ifdef WIREFRAME
 	sprintf(pDriver->Name, "WireFrame ( D3D )");
 #else
 	sprintf(pDriver->Name, "D3D 16 Bit");
+#endif
 #endif
 
 	return DDENUMRET_OK;
@@ -2756,10 +2813,14 @@ static BOOL D3DMain_CreateDDFromName(const char *DriverName)
 	{
 		char		TempName[1024];
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		sprintf(TempName, "(D3D)%s", DriverName);
+#else
 #ifdef WIREFRAME
 		sprintf(TempName, "WireFrame ( D3D )");
 #else
 		sprintf(TempName, "D3D 16 Bit");
+#endif
 #endif
 
 		if (!CreateDDFromName(TempName, &Info))

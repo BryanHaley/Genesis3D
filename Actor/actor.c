@@ -93,6 +93,9 @@ typedef struct geActor_Def
 	int32				 RefCount;				// this is the number of owners.
 
 	geActor_Def			*ValidityCheck;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	char				 FileName[MAX_PATH];	// where it came from, for messages
+#endif
 } geActor_Def;
 
 	// these are useful globals to monitor resources
@@ -103,6 +106,7 @@ int geActor_DefRefCount = 0;
 
 /*	01/13/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geActor_CreateTangentSpace(const geActor *A)
 {	
 	return geBody_CreateTangentSpace( A->ActorDefinition->Body );
@@ -114,6 +118,7 @@ GENESISAPI void GENESISCC geActor_DestroyTangentSpace(const geActor *A)
 {	
 	geBody_DestroyTangentSpace( A->ActorDefinition->Body );
 }
+#endif
 
 	// returns number of actors that are currently created.
 GENESISAPI int GENESISCC geActor_GetCount(void)
@@ -237,6 +242,9 @@ GENESISAPI geActor_Def *GENESISCC geActor_DefCreate(void)
 			return NULL;
 		}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	memset(Ad, 0, sizeof(*Ad));
+#endif
 	Ad->Body				= NULL;
 	Ad->MotionCount			= 0;
 	Ad->MotionArray			= NULL;
@@ -361,7 +369,9 @@ GENESISAPI geBoolean GENESISCC geActor_DefDestroy(geActor_Def **pActorDefinition
 
 /*	02/21/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		    geBody_DestroyTangentSpace( Ad->Body );
+#endif
 
 			geBody_Destroy( &(Ad->Body) );
 			Ad->Body = NULL;
@@ -452,7 +462,9 @@ GENESISAPI geBoolean GENESISCC geActor_DestroyDirect(geActor **pA)
 
 /*	02/21/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			geBody_DestroyTangentSpace( CurrentActor->ActorDefinition->Body );
+#endif
 
 			geBody_Destroy( &(CurrentActor->ActorDefinition->Body) );
 			CurrentActor->ActorDefinition->Body = NULL;
@@ -500,7 +512,9 @@ GENESISAPI geBoolean GENESISCC geActor_SetBody( geActor_Def *ActorDefinition, ge
 		{
 /*	02/21/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		    geBody_DestroyTangentSpace( ActorDefinition->Body );
+#endif
 
 			geBody_Destroy( &(ActorDefinition->Body) );
 		}
@@ -534,6 +548,28 @@ GENESISAPI geVFile *geActor_DefGetFileContext(const geActor_Def *A)
 	return A->TextureFileContext;
 }
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+GENESISAPI const char *geActor_DefGetFilename(const geActor_Def *A)
+{
+	return A->FileName;
+}
+
+// Copies as much of a string as fits, and always ends it
+static void CopyString(char *Dest, const char *Src, int Size)
+{
+	if (Size <= 0)
+		return;
+
+	while (*Src && --Size > 0)
+		*Dest++ = *Src++;
+	*Dest = 0;
+}
+
+GENESISAPI void geActor_DefSetFilename(geActor_Def *A, const char *FileName)
+{
+	CopyString(A->FileName, FileName, sizeof(A->FileName));
+}
+#endif
 
 
 GENESISAPI geBoolean GENESISCC geActor_AddMotion(geActor_Def *Ad, geMotion *NewMotion, int *Index)
@@ -751,6 +787,9 @@ GENESISAPI geActor_Def *GENESISCC geActor_DefCreateFromFile(geVFile *pFile)
 	geVFile *MotionDirectory = NULL;	
 	geBoolean HasBody = GE_FALSE;
 	geBody * Body     = NULL;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geVFile_Properties	Properties;
+#endif
 			
 	assert( pFile != NULL );
 
@@ -814,6 +853,12 @@ GENESISAPI geActor_Def *GENESISCC geActor_DefCreateFromFile(geVFile *pFile)
 		}
 	geVFile_Close(MotionDirectory);
 	geVFile_Close(VFile);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (!geVFile_GetProperties(pFile, &Properties))
+		geActor_DefSetFilename(Ad, "<UNKNOWN>");
+	else
+		geActor_DefSetFilename(Ad, Properties.Name);
+#endif
 	return Ad;
 
 	CreateError:
@@ -1363,6 +1408,7 @@ GENESISAPI geBoolean GENESISCC geActor_SetBoneAttachment(geActor *A,
 	return GE_TRUE;
 }
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geActor_SetBoneGlobalAttachment(geActor *A,
 								const char *BoneName,
 								geXForm3d *Attachment,
@@ -1384,6 +1430,7 @@ GENESISAPI geBoolean GENESISCC geActor_SetBoneGlobalAttachment(geActor *A,
 
 	return GE_TRUE;
 }
+#endif
 
 //-------------------------------------------------------------------------------------------------
 // Actor Cuing system
@@ -1801,7 +1848,11 @@ GENESISAPI geBoolean GENESISCC geActor_GetLightingOptions(const geActor *Actor,
 		}
 	else
 		{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			*LightReferenceBoneName = NULL;
+#else
 			LightReferenceBoneName = NULL;
+#endif
 		}
 
 	return GE_TRUE; // CB
@@ -1909,6 +1960,7 @@ GENESISAPI geBoolean GENESISCC geActor_SetShadow(geActor *A,
 }
 
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geActor_SetStencilShadow(geActor *A, 
 						geBoolean DoStencilShadow)
 {
@@ -1925,6 +1977,7 @@ GENESISAPI geBoolean GENESISCC geActor_SetStencilShadow(geActor *A,
 
 	return GE_TRUE;
 }
+#endif
 // end change
 
 
@@ -1965,7 +2018,11 @@ geBoolean GENESISCC geActor_RenderPrep( geActor *A, geWorld *World)
 	return GE_TRUE;
 }
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+geBoolean GENESISCC geActor_RenderThroughFrustum(const geActor *A, geEngine *Engine, geWorld *World,geCamera *Camera, Frustum_Info *FInfo, uint32 RenderFlags)
+#else
 geBoolean GENESISCC geActor_RenderThroughFrustum(const geActor *A, geEngine *Engine, geWorld *World,geCamera *Camera, Frustum_Info *FInfo)
+#endif
 {
 	geExtBox	Box;
 
@@ -1978,7 +2035,11 @@ geBoolean GENESISCC geActor_RenderThroughFrustum(const geActor *A, geEngine *Eng
 			return GE_FALSE;
 	}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if (gePuppet_RenderThroughFrustum( A->Puppet, A->Pose, &Box, Engine, World, Camera, FInfo, RenderFlags)==GE_FALSE)
+#else
 	if (gePuppet_RenderThroughFrustum( A->Puppet, A->Pose, &Box, Engine, World, Camera, FInfo)==GE_FALSE)
+#endif
 		{
 			geErrorLog_Add( ERR_ACTOR_RENDER_FAILED , NULL);
 			return GE_FALSE;
@@ -1987,7 +2048,11 @@ geBoolean GENESISCC geActor_RenderThroughFrustum(const geActor *A, geEngine *Eng
 }
 
 // changed QD Clipping
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+geBoolean GENESISCC geActor_Render(const geActor *A, geEngine *Engine, geWorld *World,geCamera *Camera, uint32 RenderFlags)
+#else
 geBoolean GENESISCC geActor_Render(const geActor *A, geEngine *Engine, geWorld *World,geCamera *Camera, Frustum_Info *FInfo)
+#endif
 {
 	assert( geActor_IsValid(A) != GE_FALSE );
 	assert( A->Puppet != NULL );
@@ -2001,7 +2066,11 @@ geBoolean GENESISCC geActor_Render(const geActor *A, geEngine *Engine, geWorld *
 			geErrorLog_Add( -1 , NULL);	//?
 			return GE_FALSE;
 		}
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			if (gePuppet_Render( A->Puppet, A->Pose, Engine,World, Camera, &Box, RenderFlags )==GE_FALSE)
+#else
 		if (gePuppet_Render( A->Puppet, A->Pose, Engine,World, Camera, &Box, FInfo )==GE_FALSE)
+#endif
 		{
 			geErrorLog_Add( ERR_ACTOR_RENDER_FAILED , NULL);
 			return GE_FALSE;
@@ -2009,13 +2078,18 @@ geBoolean GENESISCC geActor_Render(const geActor *A, geEngine *Engine, geWorld *
 	}
 	else
 	{
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			if (gePuppet_Render( A->Puppet, A->Pose, Engine,World, Camera, NULL, RenderFlags )==GE_FALSE)
+#else
 		if (gePuppet_Render( A->Puppet, A->Pose, Engine,World, Camera, NULL, FInfo )==GE_FALSE)
+#endif
 		{
 			geErrorLog_Add( ERR_ACTOR_RENDER_FAILED , NULL);
 			return GE_FALSE;
 		}
 	}
 	return GE_TRUE;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 }
 // end change
 
@@ -2041,6 +2115,7 @@ geBoolean GENESISCC geActor_RenderShadowVolume(const geActor *A, geEngine *Engin
 void GENESISCC geActor_BodyGeometryNeedsUpdate(geActor *A)
 {
 	gePuppet_BodyGeometryNeedsUpdate(A->Puppet);
+#endif
 }
 // end change
 
@@ -2086,8 +2161,13 @@ GENESISAPI geBoolean GENESISCC geActor_SetStaticLightingOptions(geActor *A,	geBo
 								  );*/
 		gePuppet_SetStaticLightingOptions( A->Puppet,
 								  AmbientLightFromStaticLights,
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+								  MaxStaticLightsToUse,
+								  TestRayCollision
+#else
 								  TestRayCollision,
 								  MaxStaticLightsToUse
+#endif
 								  );
 // end change
 		return GE_TRUE;

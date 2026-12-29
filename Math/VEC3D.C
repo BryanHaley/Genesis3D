@@ -19,6 +19,7 @@
 /*  Copyright (C) 1999 WildTangent, Inc. All Rights Reserved           */
 /*                                                                                      */
 /****************************************************************************************/
+#define GE_VEC3D_EXPORTS		// this file has the exported versions
 #include <Math.h>
 #include <assert.h>
 #include "Vec3d.h"
@@ -27,11 +28,14 @@
 
 #ifdef NDEBUG
 #ifdef _MSC_VER
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 #define ASM_NORMALIZE
 #endif
 #endif
+#endif
 
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(GENESIS_FDNY_MATCHING)
+#undef geVec3d_GetElement
 GENESISAPI geFloat GENESISCC   geVec3d_GetElement(geVec3d *V, int Index)
 {
 	assert( V != NULL );
@@ -85,7 +89,7 @@ GENESISAPI geFloat GENESISCC	geVec3d_DotProduct(const geVec3d *V1, const geVec3d
 	assert( geVec3d_IsValid(V1) != GE_FALSE );
 	assert( geVec3d_IsValid(V2) != GE_FALSE );
 	
-	return(V1->X*V2->X + V1->Y*V2->Y + V1->Z*V2->Z);
+	return GE_SUM3(V1->X*V2->X, V1->Y*V2->Y, V1->Z*V2->Z);
 }
 
 GENESISAPI void GENESISCC geVec3d_CrossProduct(const geVec3d *V1, const geVec3d *V2, geVec3d *VResult)

@@ -252,7 +252,11 @@ static	geBoolean		DisplayedOnceAlready = GE_FALSE;
 		goto fail;	// Oops
 	
 	// Add the actor to the NULL world
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Result = geWorld_AddActor(World, Actor, GE_ACTOR_RENDER_ALWAYS | GE_RENDER_FIRST, 0xffffffff);
+#else
 	Result = geWorld_AddActor(World, Actor, GE_ACTOR_RENDER_ALWAYS, 0xffffffff);
+#endif
 	if	(Result == GE_FALSE)
 		goto fail;
 	
@@ -377,6 +381,9 @@ static	geBoolean		DisplayedOnceAlready = GE_FALSE;
 	CoronaVertex.X += 30.0f;
 
 	QueryPerformanceCounter(&CurrentTic);
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Sleep(1000);
+#endif
 
 	KeepGoing = GE_TRUE;
 
@@ -451,7 +458,11 @@ static	geBoolean		DisplayedOnceAlready = GE_FALSE;
 			WebVert.Y = 0.0f;
 			WebVert.Z = 350.0f;
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			geWorld_AddPolyOnce( World, &WebVert, 1, WebUrl, GE_TEXTURED_POINT, GE_RENDER_FIRST | GE_RENDER_DO_NOT_OCCLUDE_OTHERS | GE_RENDER_DO_NOT_OCCLUDE_SELF, 1.0 );
+#else
 			geWorld_AddPolyOnce( World, &WebVert, 1, WebUrl, GE_TEXTURED_POINT, GE_RENDER_DO_NOT_OCCLUDE_OTHERS | GE_RENDER_DO_NOT_OCCLUDE_SELF, 1.0 );
+#endif
 		}
 
 		if	(!geEngine_RenderWorld(Engine, World, Camera, 0.0f))
@@ -472,11 +483,19 @@ static	geBoolean		DisplayedOnceAlready = GE_FALSE;
 	by Sys_GetCPUFreq is to large for the following variable make it a large_integer
 	Fix provided by Latex and IronDragon from the genesis3d forum 
 		CurrentTime += ((geFloat)DeltaTic.LowPart / (geFloat)Engine->CPUInfo.Freq) / 75.0f;*/
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		CurrentTime += ((geFloat)DeltaTic.LowPart / (geFloat)Engine->CPUInfo.Freq) / 75.0f;
+#else
 		CurrentTime += ((geFloat)DeltaTic.LowPart / (geFloat)Engine->CPUInfo.Freq.QuadPart) / 75.0f;
+#endif
 
 	}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Sleep(200);
+#else
 	Sleep(500);
+#endif
 
 	// Remove Bolt and Bitmaps that were causing leak
 	if (Bolt)

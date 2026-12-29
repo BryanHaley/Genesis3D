@@ -57,10 +57,12 @@ typedef struct
 
 /*	01/08/2004 Wendell Buckner
     DOT3 BUMPMAPPING */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI void GENESISCC geXForm3d_RotateNoOrthogonal(
 	const geXForm3d *M,
 	const geVec3d *V, 
 	geVec3d *Result);
+#endif
 
 GENESISAPI void GENESISCC geXForm3d_Copy(
 	const geXForm3d *Src, 
@@ -72,7 +74,9 @@ GENESISAPI geBoolean GENESISCC geXForm3d_IsValid(const geXForm3d *M);
 	// 'valid' means that M is non NULL, and there are no NAN's in the matrix.
 
 //MRB BEGIN
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 GENESISAPI geBoolean GENESISCC geXForm3d_IsIdentity(const geXForm3d *M);
+#endif
 	// returns GE_TRUE if M is an identity matrix 
 //MRB END
 
@@ -229,6 +233,10 @@ GENESISAPI void GENESISCC geXForm3d_Mirror(
 
 #ifdef __cplusplus
 }
+#endif
+
+#if (defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)) && defined(BUILDGENESIS) && !defined(GE_XFORM3D_EXPORTS)
+#include "XForm3dInline.h"
 #endif
 
 #endif

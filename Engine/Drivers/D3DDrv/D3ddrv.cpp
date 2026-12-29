@@ -31,6 +31,9 @@
 #include "D3D_Main.h"
 #include "PCache.h"
 #include "THandle.h"
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#include "xtra_g3d.h"
+#endif
 
 
 DRV_Window			ClientWindow;
@@ -84,6 +87,44 @@ geBoolean DRIVERCC DrvResetAll(void)
 {
 	return D3DMain_Reset();
 }
+
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+//============================================================================================
+//	DrvNativeCommand
+//============================================================================================
+geBoolean DRIVERCC DrvNativeCommand(void *Data)
+{
+	geNativeCommand		*Command = (geNativeCommand*)Data;
+
+	if (!Command)
+		return GE_FALSE;
+
+	Command->Known = GE_TRUE;
+
+	switch (Command->Command)
+	{
+		case GE_NATIVE_GET_FRONT_BUFFER:
+			if (Command->Size != sizeof(geNativeCommand))
+			{
+				D3DMain_Log("Invalid native command struct");
+				return GE_FALSE;
+			}
+
+			if (!AppInfo.lpFrontBuffer)
+			{
+				D3DMain_Log("Surface not initialized");
+				return GE_FALSE;
+			}
+
+			AppInfo.lpFrontBuffer->AddRef();
+			Command->Surface = AppInfo.lpFrontBuffer;
+			return GE_TRUE;
+	}
+
+	Command->Known = GE_FALSE;
+	return GE_TRUE;
+}
+#endif
 
 geRDriver_PixelFormat	PixelFormat[10]; 
 
@@ -159,7 +200,7 @@ BOOL DRIVERCC EnumModes2(int32 Driver, char *DriverName, DRV_ENUM_MODES_CB *Cb, 
 
 DRV_Driver D3DDRV = 
 {
-    "D3D driver. v"DRV_VMAJS"."DRV_VMINS". Copyright 1999, WildTangent Inc.; All Rights Reserved.",
+    "D3D driver. v" DRV_VMAJS "." DRV_VMINS ". Copyright 1999, WildTangent Inc.; All Rights Reserved.",
 	DRV_VERSION_MAJOR,
 	DRV_VERSION_MINOR,
 
@@ -176,6 +217,9 @@ DRV_Driver D3DDRV =
 	DrvResetAll,
 	D3DMain_UpdateWindow,
 	D3DMain_SetActive,
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	DrvNativeCommand,
+#endif
 
 	THandle_Create,
 	THandle_Destroy,
@@ -200,17 +244,21 @@ DRV_Driver D3DDRV =
 	BeginModels,
 	EndModels,
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	BeginShadowVolumes,
 	EndShadowVolumes,
 	1,
+#endif
 // end change
 
 	RenderGouraudPoly,
 	RenderWorldPoly,
 	RenderMiscTexturePoly,
 // changed QD Shadows
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	RenderStencilPoly,
 	DrawShadowPoly,
+#endif
 // end change
 
 	DrawDecal,
@@ -225,7 +273,9 @@ DRV_Driver D3DDRV =
 	GetGamma,
 
 	D3DMain_SetFogEnable,
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	D3DMain_SetClearColor,
+#endif
 
 	NULL,
 	NULL,								// Init to NULL, engine SHOULD set this (SetupLightmap)
@@ -264,6 +314,9 @@ void SetLastDrvError(int32 Error, char *ErrorStr)
 
     D3DDRV.LastErrorStr = LastErrorStr;
     D3DDRV.LastError = LastError;
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	D3DMain_Log("\n!! ERROR: %s\n", LastErrorStr);
+#endif
 }
 
 //	eaa3 05/31/2000 Added Orf's Direct3D screenshot code to the driver

@@ -80,9 +80,14 @@ TClip_Rasterize      : 0.006183 : 1.$ %
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#include "TClip.h"
+#include "engine.h"
+#else
 #include "puppet.h"
 
 #include "TClip.h"
+#endif
 //#include "engine.h" //already in tclip.h QD
 #include "bitmap._h"
 
@@ -90,6 +95,7 @@ TClip_Rasterize      : 0.006183 : 1.$ %
 #include "ram.h"  
 
 #include "timer.h"
+#include "PolyQueue.h"
 
 TIMER_VARS(TClip_Triangle);
 
@@ -132,11 +138,13 @@ typedef struct geTClip_StaticsType
 
 	geTClip_Rasterize_FuncPtr RasterizeFunc;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	uint32 RenderFlags;		// LA
 
 	/* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
     geFloat OverallAlpha;
+#endif
 
 } geTClip_StaticsType;
 
@@ -145,13 +153,23 @@ typedef struct geTClip_StaticsType
 static void RASTERIZECC geTClip_Rasterize_Tex(const GE_LVertex * TriVtx);
 static void RASTERIZECC geTClip_Rasterize_Gou(const GE_LVertex * TriVtx);
 static void GENESISCC geTClip_Split(GE_LVertex *NewVertex,const GE_LVertex *V1,const GE_LVertex *V2,int ClippingPlane);
-static void GENESISCC geTClip_TrianglePlane(const GE_LVertex * zTriVertex,geTClip_ClippingPlane ClippingPlane);
+// FDNY's version hands the flags for the driver down to where the triangle is drawn
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+#define FLAGS_PARAM	, uint32 Flags
+#define FLAGS_ARG	, Flags
+#else
+#define FLAGS_PARAM
+#define FLAGS_ARG
+#endif
+static void GENESISCC geTClip_TrianglePlane(const GE_LVertex * zTriVertex,geTClip_ClippingPlane ClippingPlane FLAGS_PARAM);
 static void GENESISCC geTClip_TrianglePlane_Old(const GE_LVertex * zTriVertex,geTClip_ClippingPlane ClippingPlane);
 
 /*}{************ The State Statics ***********/
 
 static Link * geTClip_Link = NULL;
 static geTClip_StaticsType geTClip_Statics;
+
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static uint32 ActiveRenderFlags = 0;	// LA
 
 /*}{************ Functions ***********/
@@ -163,14 +181,17 @@ void GENESISCC geTClip_SetRenderFlags(uint32 newflags)
 	ActiveRenderFlags = newflags;
 	return;
 }
+#endif
 
 geBoolean GENESISCC geTClip_Push(void)
 {
 geTClip_StaticsType * TCI;
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	memset(&geTClip_Statics, 0, sizeof(geTClip_StaticsType));
 
 	geTClip_Statics.RenderFlags = ActiveRenderFlags; // LA
+#endif
 
 	if ( ! geTClip_Link )
 	{
@@ -187,7 +208,9 @@ geTClip_StaticsType * TCI;
 
 	Link_Push( geTClip_Link , TCI );
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geTClip_Statics.RenderFlags = 0;	// LA, this is needed to set RF = 0 for default after any _Push
+#endif
 	
 	return GE_TRUE;
 }
@@ -210,6 +233,7 @@ geTClip_StaticsType * TCI;
 		List_Stop();
 	}
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	ActiveRenderFlags = geTClip_Statics.RenderFlags; // LA, set ARF from newly pop'd statics
 	
 	return GE_TRUE;
@@ -220,6 +244,7 @@ geTClip_StaticsType * TCI;
 geBoolean GENESISCC geTClip_SetOverallAlpha ( const geFloat OverallAlpha )
 {
 	geTClip_Statics.OverallAlpha = OverallAlpha;
+#endif
 	return GE_TRUE;
 }
 
@@ -264,12 +289,18 @@ void geTClip_Done(void)
 	TIMER_REPORT(TClip_Triangle);
 }
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+void GENESISCC geTClip_Triangle(const GE_LVertex TriVertex[3], uint32 Flags)
+#else
 void GENESISCC geTClip_Triangle(const GE_LVertex TriVertex[3])
+#endif
 {
 
 	TIMER_P(TClip_Triangle);
 
-#if 1
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	geTClip_TrianglePlane(TriVertex,BACK_CLIPPING_PLANE,Flags);
+#elif 1
 	geTClip_TrianglePlane(TriVertex,BACK_CLIPPING_PLANE);
 #else
 	geTClip_TrianglePlane_Old(TriVertex,BACK_CLIPPING_PLANE);
@@ -284,15 +315,24 @@ static void RASTERIZECC geTClip_Rasterize_Tex(const GE_LVertex * TriVtx)
 {
 /* 08/08/2004 Wendell Buckner
      BUG FIX: Allways call geBitmap_SetRenderFlags() before calling a textured rendering function(for embm, dot3, & etc...). */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVtx,
+		3,geTClip_Statics.THandle,0, GE_TRUE);
+#else
 	geBitmap_SetRenderFlags(geTClip_Statics.Bitmap, &ActiveRenderFlags);
 
-	geTClip_Statics.Driver->RenderMiscTexturePoly((DRV_TLVertex *)TriVtx,
-		3,geTClip_Statics.THandle, ActiveRenderFlags); // LA
+	Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVtx,
+		3,geTClip_Statics.THandle, ActiveRenderFlags, GE_FALSE); // LA
+#endif
 }
 
 static void RASTERIZECC geTClip_Rasterize_Gou(const GE_LVertex * TriVtx)
 {
-	geTClip_Statics.Driver->RenderGouraudPoly((DRV_TLVertex *)TriVtx,3,ActiveRenderFlags); // LA
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	Draw_GouraudPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVtx,3,0);
+#else
+	Draw_GouraudPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVtx,3,ActiveRenderFlags); // LA
+#endif
 }
 
 static void GENESISCC geTClip_Rasterize(const GE_LVertex * TriVtx)
@@ -305,15 +345,24 @@ static void GENESISCC geTClip_Rasterize(const GE_LVertex * TriVtx)
 	{
 /* 08/08/2004 Wendell Buckner
      BUG FIX: Allways call geBitmap_SetRenderFlags() before calling a textured rendering function(for embm, dot3, & etc...). */
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVtx,
+			3,geTClip_Statics.THandle,0, GE_TRUE);
+#else
 	    geBitmap_SetRenderFlags(geTClip_Statics.Bitmap, &ActiveRenderFlags);
 
-		geTClip_Statics.Driver->RenderMiscTexturePoly((DRV_TLVertex *)TriVtx,
-			3,geTClip_Statics.THandle,ActiveRenderFlags);	// LA
+		Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVtx,
+			3,geTClip_Statics.THandle,ActiveRenderFlags, GE_FALSE);	// LA
+#endif
 	}
 	else 
 	{
 		geTClip_Statics.Driver->RenderGouraudPoly((DRV_TLVertex *)TriVtx,
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			3,0);
+#else
 			3,ActiveRenderFlags); // LA
+#endif
 	}
 }
 
@@ -324,9 +373,11 @@ static void GENESISCC geTClip_Split(GE_LVertex *NewVertex,const GE_LVertex *V1,c
 	geFloat Ratio=0.0f;
 	geFloat OneOverZ1,OneOverZ2;
 	
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	Ratio=0.0f;
 
 	memset(NewVertex, 0, sizeof(GE_LVertex));
+#endif
 
 	#ifdef ONE_OVER_Z_PIPELINE
 		// in here ->Z is really (one over z)
@@ -437,16 +488,18 @@ static void GENESISCC geTClip_Split(GE_LVertex *NewVertex,const GE_LVertex *V1,c
 /*}{************ TClip_TrianglePlane ***********/
 
 static void GENESISCC geTClip_TrianglePlane(const GE_LVertex * TriVertex,
-											geTClip_ClippingPlane ClippingPlane)
+											geTClip_ClippingPlane ClippingPlane FLAGS_PARAM)
 {
 uint32 OutBits = 0;
 /*int8 szBug[128];*/
 
 /* 03/24/2004 Wendell Buckner
     BUG FIX: Rendering Transparent Polys properly (2) */
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geBoolean IsTransparent = GE_FALSE;
 
 	OutBits = 0;
+#endif
 
 	switch(ClippingPlane)
 	{
@@ -484,11 +537,17 @@ uint32 OutBits = 0;
 		break;
 	}
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	if ( OutBits )
+	{
+	GE_LVertex NewTriVertex[3];
+#else
 	if ( OutBits != 0)
 	{
 		GE_LVertex NewTriVertex[3];
 
 		memset(NewTriVertex, 0,sizeof(GE_LVertex)*(3));
+#endif
 
 		ClippingPlane = 0;
 		for(;;)
@@ -509,7 +568,7 @@ uint32 OutBits = 0;
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+0,TriVertex+2,ClippingPlane);
 					NewTriVertex[2] = TriVertex[1];
 
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1);
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG);
 
 					NewTriVertex[0] = NewTriVertex[1];
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+0,TriVertex+1,ClippingPlane);
@@ -518,7 +577,7 @@ uint32 OutBits = 0;
 					//	if ( ! (OutBits>>3) )
 					//		goto Rasterize
 					//	else
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1); 
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG); 
 					return;
 
 				case (V1_OUT):
@@ -526,12 +585,12 @@ uint32 OutBits = 0;
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+0,TriVertex+1,ClippingPlane);
 					NewTriVertex[2] = TriVertex[2];
 
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1);
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG);
 
 					NewTriVertex[0] = NewTriVertex[1];
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+1,TriVertex+2,ClippingPlane);
 					
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1); 
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG); 
 					return;
 
 				case (V0_OUT + V1_OUT):
@@ -539,7 +598,7 @@ uint32 OutBits = 0;
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+0,TriVertex+2,ClippingPlane);
 					geTClip_Split(&(NewTriVertex[2]),TriVertex+1,TriVertex+2,ClippingPlane);
 				
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1); 
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG); 
 					return;
 
 				case (V2_OUT):
@@ -547,12 +606,12 @@ uint32 OutBits = 0;
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+1,TriVertex+2,ClippingPlane);
 					NewTriVertex[2] = TriVertex[0];
 
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1);
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG);
 
 					NewTriVertex[0] = NewTriVertex[1];
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+0,TriVertex+2,ClippingPlane);
 
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1);
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG);
 					return;
 
 				case (V2_OUT + V0_OUT):
@@ -560,7 +619,7 @@ uint32 OutBits = 0;
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+1,TriVertex+2,ClippingPlane);
 					geTClip_Split(&(NewTriVertex[2]),TriVertex+0,TriVertex+1,ClippingPlane);
 
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1);
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG);
 					return;
 
 				case (V2_OUT + V1_OUT):
@@ -568,7 +627,7 @@ uint32 OutBits = 0;
 					geTClip_Split(&(NewTriVertex[1]),TriVertex+0,TriVertex+1,ClippingPlane);
 					geTClip_Split(&(NewTriVertex[2]),TriVertex+0,TriVertex+2,ClippingPlane);
 
-					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1);
+					geTClip_TrianglePlane(NewTriVertex,ClippingPlane+1 FLAGS_ARG);
 					return;
 
 				case (V2_OUT + V1_OUT + V0_OUT):
@@ -591,6 +650,31 @@ uint32 OutBits = 0;
 					return;
 			}
 		}
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	}
+
+#if 0 // {
+
+	// this eliminates an 'if' , but doesn't seem to help :^(
+	// presumably because it's a predictable branch
+	geTClip_Statics.RasterizeFunc(TriVertex);
+
+#else //}{
+
+	if ( geTClip_Statics.THandle )
+	{
+		Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVertex,
+			3,geTClip_Statics.THandle,Flags, GE_TRUE);
+	}
+	else
+	{
+		Draw_GouraudPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVertex,3,Flags);
+	}
+
+#endif //}
+
+}
+#else
 	}
 
 /* 03/24/2004 Wendell Buckner
@@ -602,21 +686,21 @@ uint32 OutBits = 0;
 	{
 /*  05/05/2003 Wendell Buckner                                                          
      BUMPMAPPING                                                                        	 
-		geTClip_Statics.Driver->RenderMiscTexturePoly((DRV_TLVertex *)TriVertex,
-			3,geTClip_Statics.THandle,ActiveRenderFlags); // LA */
+		Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVertex,
+			3,geTClip_Statics.THandle,ActiveRenderFlags, GE_FALSE); // LA */
 	    uint32 Flags = 0;
 
 	    geBitmap_SetRenderFlags(geTClip_Statics.Bitmap, &Flags);
 
 		Flags |= ActiveRenderFlags;
 
-		geTClip_Statics.Driver->RenderMiscTexturePoly((DRV_TLVertex *)TriVertex,
-			3,geTClip_Statics.THandle,Flags);
+		Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVertex,
+			3,geTClip_Statics.THandle,Flags, GE_FALSE);
 
 	}
 	else 
 	{
-		geTClip_Statics.Driver->RenderGouraudPoly((DRV_TLVertex *)TriVertex,3,ActiveRenderFlags); // LA
+		Draw_GouraudPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVertex,3,ActiveRenderFlags); // LA
 	}
 
 }
@@ -628,22 +712,23 @@ void GENESISCC geTClip_UnclippedTriangle(const GE_LVertex TriVertex[3])
 	{
 /*  05/05/2003 Wendell Buckner                                                          
      BUMPMAPPING    
-		geTClip_Statics.Driver->RenderMiscTexturePoly((DRV_TLVertex *)TriVertex,
-			3,geTClip_Statics.THandle,ActiveRenderFlags);*/
+		Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVertex,
+			3,geTClip_Statics.THandle,ActiveRenderFlags, GE_FALSE);*/
 	    uint32 Flags = 0;
 
 	    geBitmap_SetRenderFlags(geTClip_Statics.Bitmap, &Flags);
 
 		Flags |= ActiveRenderFlags;
 
-		geTClip_Statics.Driver->RenderMiscTexturePoly((DRV_TLVertex *)TriVertex,
-			3,geTClip_Statics.THandle,Flags);
+		Draw_MiscPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVertex,
+			3,geTClip_Statics.THandle,Flags, GE_FALSE);
 	}
 	else
 	{
-		geTClip_Statics.Driver->RenderGouraudPoly((DRV_TLVertex *)TriVertex,3,ActiveRenderFlags);
+		Draw_GouraudPoly(geTClip_Statics.Driver, (DRV_TLVertex *)TriVertex,3,ActiveRenderFlags);
 	}
 	return;
 }
+#endif
 
 /*}{*********** EOF ************/

@@ -267,7 +267,9 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 		geBitmap	*Mips[MAX_MIPS_ALLOWED];
 		int32		NumMips, m, Width, Height, Stride;
 		uint8		*pSrc;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		uint8		depth;
+#endif
 
 		if (BitmapIsTransparent[i])
 		{
@@ -279,7 +281,11 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
          //                                                                       was the right value, by the time the 
          //                                                                       bitmap got to Genesis it was read as
          //                                                                       255 0 254 ???
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			ColorKey = 255;
+#else
 		ColorKey = 0x00ff00fe;
+#endif
 
          //End Dec2001DCS
 		}
@@ -297,7 +303,11 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 		Width = pGFXTexture->Width;
 		Height = pGFXTexture->Height;
 		
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		if ((pGFXTexture->Flags & TEXTURE_SKYBOX) || UseColorKey)
+#else
 		if (pGFXTexture->Flags & TEXTURE_SKYBOX)
+#endif
 			NumMips = 1;
 		else
 			NumMips = 4;
@@ -305,6 +315,9 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 		assert(NumMips <= MAX_MIPS_ALLOWED);
 
 		// Get the src from the .bsp texture data
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		pWBitmap->Bitmap = geBitmap_Create(Width, Height, NumMips, GE_PIXELFORMAT_8BIT);
+#else
 		pSrc = &BSPData->GFXTexData[pGFXTexture->Offset];
 
 		memcpy(&depth,pSrc,1);
@@ -317,6 +330,7 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 	   pWBitmap->Bitmap = geBitmap_Create(Width, Height, NumMips, GE_PIXELFORMAT_32BIT_ARGB);
 	else
 	   pWBitmap->Bitmap = geBitmap_Create(Width, Height, NumMips, GE_PIXELFORMAT_24BIT_RGB);
+#endif
 
 //End Dec2001DCS
 
@@ -344,6 +358,9 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 			geErrorLog_AddString(-1, "geWBitmap_Pool_CreateAllWBitmaps:  geBitmap_LockForWrite failed.", NULL);
 			goto ExitWithError;
 		}
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+		pSrc = &BSPData->GFXTexData[pGFXTexture->Offset];
+#endif
 
 		// Fill all the mip levels
 		for (m=0; m< NumMips; m++)
@@ -370,10 +387,14 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 			{
             //Start Dec2001DCS - Added * 4 since textures are now 32 bit
 			// added transparent textures
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+				memcpy(pDest,pSrc,Width*Height);
+#else
 			if(depth == GE_PIXELFORMAT_32BIT_ARGB)
 				memcpy(pDest,pSrc,Width*Height*4);
 			else
 			   memcpy(pDest,pSrc,Width*Height*3);
+#endif
 
             //End Dec2001DCS
 			}
@@ -384,6 +405,11 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 				{
 					//Start Dec2001DCS - Added * 4 since textures are now 32 bit
 					// added transparent textures
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+					memcpy(pDest,pSrc,Width);
+					pSrc += Width;
+					pDest += Stride;
+#else
 					if(depth == GE_PIXELFORMAT_32BIT_ARGB)
 					{
 						memcpy(pDest,pSrc,Width*4);
@@ -398,6 +424,7 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 						pSrc += Width*3;
 						pDest += Stride*3;
 					}
+#endif
 					
 				}
 			}
@@ -463,13 +490,17 @@ geBoolean geWBitmap_Pool_CreateAllWBitmaps(geWBitmap_Pool *Pool, GBSP_BSPData *B
 			geBitmap_Palette_Destroy(&Pal);
 		} //done making the palette
 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 		if(depth == GE_PIXELFORMAT_24BIT_RGB)
 		{
+#endif
 			if (!geBitmap_SetColorKey(pWBitmap->Bitmap, UseColorKey, ColorKey, GE_TRUE))
 			{
 				geErrorLog_AddString(-1, "geWBitmap_Pool_CreateAllWBitmaps:  geBitmap_SetColorKey failed.", NULL);
 				goto ExitWithError;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			}
+#endif
 		}
 
 	}
@@ -538,12 +569,14 @@ void geWBitmap_Pool_DestroyAllWBitmaps(geWBitmap_Pool *Pool)
 //=====================================================================================
 //	geWBitmap_GetName
 //=====================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 char * geWBitmap_GetName(geWBitmap *WBitmap)
 {
 	assert(WBitmap);
 
 	return (char *) &WBitmap->Name;
 }
+#endif
 
 //=====================================================================================
 //	geWBitmap_GetFlags
@@ -592,6 +625,7 @@ geBoolean geWBitmap_SetVisFrame(geWBitmap *WBitmap, int32 VisFrame)
 //=====================================================================================
 //	geWBitmap_Pool_GetWNameByBitmap
 //=====================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 char *geWBitmap_Pool_GetWNameByBitmap(geWBitmap_Pool *Pool, const geBitmap *Bitmap)
 {
 	geWBitmap		*pWBitmap;
@@ -613,4 +647,5 @@ char *geWBitmap_Pool_GetWNameByBitmap(geWBitmap_Pool *Pool, const geBitmap *Bitm
 
 	return NULL;
 }
+#endif
 // end change texture name

@@ -57,10 +57,12 @@ typedef struct
 
 	geBoolean	CastShadow;
 // changed QuestOfDreams DSpotLight
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	geBoolean	Spot;   	// is it a spotlight?
 	geFloat		Angle;		// arc
 	geVec3d		Normal; 	// angles
 	int 		Style;  	// fall off style 0,1,2
+#endif
 // end change QuestOfDreams
 } Light_DLight;
 
@@ -87,6 +89,7 @@ typedef struct tag_light
 } light;
 
 // changed QuestOfDreams 05/02/2004
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 typedef struct	tag_spotlight
 {
 	int		DummyRadius;
@@ -97,6 +100,7 @@ typedef struct	tag_spotlight
 	geVec3d	angles;
 	int		arc;
 } spotlight;
+#endif
 // end change
 
 //=====================================================================================
@@ -127,6 +131,7 @@ geBoolean	Light_GetLightmapRGBBlended(Surf_SurfInfo *Surf, geVec3d *Pos, GE_RGBA
 void		Light_FogVerts(const geFog *Fog, const geVec3d *POV, const geVec3d *Verts, Surf_TexVert *TexVerts, int32 NumVerts);
 
 // added QuestOfDreams DSpotLight
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 geBoolean Light_SetSpotAttributes(	Light_DLight *Light, 
 								const geVec3d *Pos, 
 								const GE_RGBA *RGBA, 
@@ -135,6 +140,7 @@ geBoolean Light_SetSpotAttributes(	Light_DLight *Light,
 								const geVec3d *Angles, 
 								int Style,
 								geBoolean CastShadow);
+#endif
 // end change QuestOfDreams
 
 #ifdef __cplusplus

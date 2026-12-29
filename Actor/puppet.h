@@ -53,7 +53,11 @@ geBoolean GENESISCC gePuppet_RenderThroughFrustum(const gePuppet *P,
 					geEngine *Engine, 
 					geWorld *World,
 					const geCamera *Camera, 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+					Frustum_Info *FInfo, uint32 RenderFlags);
+#else
 					Frustum_Info *FInfo);
+#endif
 
 // changed QD Clipping
 geBoolean GENESISCC gePuppet_Render(const gePuppet *P,
@@ -61,6 +65,10 @@ geBoolean GENESISCC gePuppet_Render(const gePuppet *P,
 					geEngine *Engine, 
 					geWorld *World,
 					const geCamera *Camera, 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+					geExtBox *Box,
+					uint32 RenderFlags);
+#else
 					geExtBox *Box,
 					Frustum_Info *FInfo);
 
@@ -88,6 +96,7 @@ void GENESISCC gePuppet_SetStencilShadow(gePuppet *P, geBoolean DoStencilShadow)
     BUG FIX: Rendering Transparent Polys properly (2) */
 geBoolean GENESISCC gePuppet_AddToGList ( const GE_TLVertex *Points, int NumPoints, const geBitmap *Bitmap, uint32 Flags, geBoolean Flush );
 geBoolean GENESISCC gePuppet_IsTransparent ( const geFloat OverallAlpha, const geBitmap **Bitmap, geBoolean *IsTransparent, uint32 Count );
+#endif
 
 int GENESISCC gePuppet_GetMaterialCount( gePuppet *P );
 geBoolean GENESISCC gePuppet_GetMaterial( gePuppet *P, int MaterialIndex,

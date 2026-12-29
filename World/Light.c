@@ -99,9 +99,11 @@ static BOOL CombineDLightWithRGBMapWithShadow(int32 *LightData, Light_DLight *Li
 static void BuildLightLUTS(geEngine *Engine);
 static void SetupDynamicLight_r(Light_DLight *pLight, geVec3d *Pos, int32 LNum, int32 Node);
 // added QuestOfDreams DSpotLight 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static BOOL CombineDSpotLightWithRGBMap(int32 *LightData, Light_DLight *Light, GFX_Face *Face, Surf_SurfInfo *SInfo);
 
 static BOOL CombineDSpotLightWithRGBMapWithShadow(int32 *LightData, Light_DLight *Light, GFX_Face *Face, Surf_SurfInfo *SInfo);
+#endif
 // end change QuestOfDreams
 static void AddLightType0(int32 *LightDest, uint8 *LightData, int32 lw, int32 lh);
 static void AddLightType(int32 *LightDest, uint8 *LightData, int32 lw, int32 lh, int32 Intensity);
@@ -820,7 +822,11 @@ void Light_SetupLightmap(DRV_LInfo *LInfo, BOOL *Dynamic)
 
 			Intensity = LightInfo->LTypeIntensities[SIndex];
 
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+			if (SIndex == 15)
+#else
 			if (SIndex == 11)
+#endif
 			{
 				if (MapNum == 0)
 					AddLightTypeWavy1(TempRGB32, LightData, lWidth, lHeight);
@@ -864,8 +870,10 @@ void Light_SetupLightmap(DRV_LInfo *LInfo, BOOL *Dynamic)
 			CEngine->DebugInfo.NumDLights++;
 
 			// changed QuestOfDreams DSpotLight 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 			if(DLights->Spot == GE_FALSE)
 			{
+#endif
 				if (DLights->CastShadow)
 				{
 					if (CombineDLightWithRGBMapWithShadow(TempRGB32, DLights, Face, SInfo))
@@ -875,6 +883,7 @@ void Light_SetupLightmap(DRV_LInfo *LInfo, BOOL *Dynamic)
 				{
 					if (CombineDLightWithRGBMap(TempRGB32, DLights, Face, SInfo))
 						IsDyn = GE_TRUE;
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 				}
 			}
 			else
@@ -889,6 +898,7 @@ void Light_SetupLightmap(DRV_LInfo *LInfo, BOOL *Dynamic)
 					if (CombineDSpotLightWithRGBMap(TempRGB32, DLights, Face, SInfo))
 						IsDyn = GE_TRUE;
 				}
+#endif
 			}
 			// end change QuestOfDreams
 		}
@@ -933,7 +943,7 @@ void Light_SetupLightmap(DRV_LInfo *LInfo, BOOL *Dynamic)
 	//
 	LInfo->RGBLight[1] = NULL;
 
-#if 1
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	if (!MirrorRecursion)		// Only do fog on first pass, not in mirrors...
 	{
 		geFog		*Fog;
@@ -1277,6 +1287,7 @@ static BOOL CombineDLightWithRGBMapWithShadow(int32 *LightData, Light_DLight *Li
 //=====================================================================================
 //	CombineDSpotLightWithRGBMap
 //=====================================================================================
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 static BOOL CombineDSpotLightWithRGBMap(int32 *LightData, Light_DLight *Light, GFX_Face *Face, Surf_SurfInfo *SInfo)
 {
 	BOOL		Hit;
@@ -1457,6 +1468,7 @@ static BOOL CombineDSpotLightWithRGBMapWithShadow(int32 *LightData, Light_DLight
 
 	return Hit;
 }
+#endif
 // end change QuestOfDreams 
 
 //=====================================================================================
@@ -1647,6 +1659,7 @@ geBoolean Light_SetAttributes(	Light_DLight *Light,
 
 	Light->CastShadow = CastShadow;
 // changed QuestOfDreams DSpotLight 
+#if !defined(GENESIS_FDNY_MATCHING) && !defined(GENESIS_FDNY_BEHAVIOR)
 	Light->Spot = GE_FALSE;
 	// end change QuestOfDreams
 	return GE_TRUE;
@@ -1697,6 +1710,7 @@ geBoolean Light_SetSpotAttributes(	Light_DLight *Light,
 	Light->CastShadow = CastShadow;
 
 	Light->Spot = GE_TRUE;
+#endif
 	
 	return GE_TRUE;
 }
@@ -2175,6 +2189,11 @@ geBoolean Light_GetLightmapRGBBlended(Surf_SurfInfo *Surf, geVec3d *Pos, GE_RGBA
 	if (!RGBLight)						// Make sure we are not null!!!
 		return GE_FALSE;
 
+#ifndef GENESIS_FDNY_MATCHING
+	// The game's engine left these unset
+	VecU = BSPData->GFXTexInfo[Surf->TexInfo].Vecs[0];
+	VecV = BSPData->GFXTexInfo[Surf->TexInfo].Vecs[1];
+#endif
 	TexU = geVec3d_DotProduct(Pos, &VecU) + BSPData->GFXTexInfo[Surf->TexInfo].Shift[0];
 	TexV = geVec3d_DotProduct(Pos, &VecV) + BSPData->GFXTexInfo[Surf->TexInfo].Shift[1];
 

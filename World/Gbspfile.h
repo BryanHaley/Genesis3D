@@ -295,6 +295,9 @@ typedef struct
 	GFX_SkyData		GFXSkyData;			// Sky data
 	GFX_Model		*GFXModels;			// Model data
 	GFX_Node		*GFXNodes;			// Nodes
+#if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
+	int32			*NodeHasSky;		// For each node: does any of its faces show the sky?
+#endif
 	GFX_BNode		*GFXBNodes;			// Bevel Clip Nodes
 	GFX_Leaf		*GFXLeafs;			// Leafs
 	GFX_Cluster		*GFXClusters;		
