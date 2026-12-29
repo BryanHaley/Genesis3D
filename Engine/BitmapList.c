@@ -32,7 +32,7 @@
 #include <Assert.h>
 
 #ifdef _DEBUG
-#include <windows.h>
+#include "Platform.h"
 #endif
 
 #include <stdio.h>

@@ -33,7 +33,7 @@ typedef unsigned long ulong;
 #include "ram.h"
 #include "log.h"
 #include <stdio.h>	//sprintf
-#include <windows.h>	//outputdebug
+#include "Platform.h"	//outputdebug
 
 #define MemAlloc(size)	geRam_Allocate(size)
 #define MemFree(mem)	geRam_Free(mem)

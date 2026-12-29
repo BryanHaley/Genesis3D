@@ -20,7 +20,7 @@
 /*                                                                                      */
 /****************************************************************************************/
 #include <Assert.h>
-#include <Windows.h>
+#include "Platform.h"
 #include <Math.h>
 
 #include "Camera.h"

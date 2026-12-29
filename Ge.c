@@ -20,7 +20,7 @@
 /*                                                                                      */
 /****************************************************************************************/
 
-#include <Windows.h>
+#include "Platform.h"
 #include <Math.h>
 #include <Assert.h>
 

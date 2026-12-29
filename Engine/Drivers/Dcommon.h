@@ -312,6 +312,10 @@ typedef struct
 #define DRV_RENDER_ADD			(1<<7)	// Added to what is behind it
 #define DRV_RENDER_NO_FILTER	(1<<8)	// Shows the texture's pixels when it is near
 #define DRV_RENDER_NO_FOG		(1<<9)	// Not hidden by fog
+#ifdef FDNY_MODERN
+#define DRV_RENDER_OVERLAY		(1<<20)	// Over the view, and measured in the pixels of the window. An actor has flags below this
+#define DRV_RENDER_SHARP		(1<<21)	// Its pixels keep sharp edges when it is large
+#endif
 
 //
 //  PolyMode flags	(A method to override how polys are drawn for debugging purposes...)

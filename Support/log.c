@@ -19,7 +19,7 @@
 /*  Copyright (C) 1999 WildTangent, Inc. All Rights Reserved           */
 /*                                                                                      */
 /****************************************************************************************/
-#include <windows.h>
+#include "Platform.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>

@@ -6,7 +6,7 @@ extern "C" {
 #endif
 
 #define	WIN32_LEAN_AND_MEAN
-#include	<windows.h>
+#include "Platform.h"
 
 #include	<stdio.h>
 #include	<assert.h>

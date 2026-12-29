@@ -29,8 +29,10 @@
 /****************************************************************************************/
 #define WIN32_LEAN_AND_MEAN
 #pragma warning(disable : 4201 4214 4115)
-#include <windows.h>
+#include "Platform.h"
+#ifndef FDNY_MODERN
 #include <mmsystem.h> //timeGetTime
+#endif
 #pragma warning(default : 4201 4214 4115)
 
 #include	<math.h>
@@ -59,6 +61,9 @@ extern	int				A_Streak_bmp_Length;
 
 static void SubLarge(LARGE_INTEGER *start, LARGE_INTEGER *end, LARGE_INTEGER *delta)
 {
+#ifdef FDNY_MODERN
+	delta->QuadPart = end->QuadPart - start->QuadPart;
+#else
 	_asm {
 		mov ebx,dword ptr [start]
 		mov esi,dword ptr [end]
@@ -73,6 +78,7 @@ static void SubLarge(LARGE_INTEGER *start, LARGE_INTEGER *end, LARGE_INTEGER *de
 		mov dword ptr [ebx+0],eax
 		mov dword ptr [ebx+4],edx
 	}
+#endif
 }
 
 static	geBoolean	GetBonePosition(geActor *Actor, const char *BoneName, geVec3d *Pos)

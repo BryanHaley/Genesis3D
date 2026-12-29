@@ -20,7 +20,7 @@
 /*                                                                                      */
 /****************************************************************************************/
 #define	WIN32_LEAN_AND_MEAN
-#include	<windows.h>
+#include "Platform.h"
 
 #include	<stdio.h>
 #include	<assert.h>
@@ -53,7 +53,9 @@ typedef	struct	geVFile
 	void *						FSData;
 	geVFile *					Context;
 	FSSearchList *				SearchList;
+#ifndef FDNY_MODERN
 	CRITICAL_SECTION			CriticalSection;
+#endif
 	geVFile *					BaseFile;
 }	geVFile;
 
@@ -71,7 +73,9 @@ static	geBoolean					BuiltInAPIsRegistered = GE_FALSE;
 static	geBoolean					SystemInitialized = GE_FALSE;
 #endif
 
+#ifndef FDNY_MODERN
 static	CRITICAL_SECTION			MainCriticalSection;
+#endif
 
 static	geBoolean GENESISCC geVFile_RegisterFileSystemInternal(const geVFile_SystemAPIs *APIs, geVFile_TypeIdentifier *Type)
 {
@@ -612,7 +616,9 @@ GENESISAPI geBoolean GENESISCC geVFile_FinderGetProperties(const geVFile_Finder 
 }
 
 
+#ifndef FDNY_MODERN
 GENESISAPI void GENESISCC geVFile_TimeToWin32FileTime(const geVFile_Time *Time, LPFILETIME Win32FileTime)
 {
 	*Win32FileTime = *(LPFILETIME)Time;
 }
+#endif

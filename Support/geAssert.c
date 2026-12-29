@@ -76,7 +76,7 @@ void geAssert_SetCriticalShutdownCallback( geAssert_CriticalShutdownCallback CB 
 
 #ifndef NDEBUG
 
-#include <windows.h>
+#include "Platform.h"
 #include <signal.h>
 
 #define MAX_ASSERT_STRING_LENGTH 4096

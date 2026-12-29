@@ -60,7 +60,7 @@ typedef	struct	geVFile_Properties
 	char					Name[1024];
 }	geVFile_Properties;
 
-#ifdef _INC_WINDOWS
+#if defined(_INC_WINDOWS) && !defined(FDNY_MODERN)
 GENESISAPI void GENESISCC geVFile_TimeToWin32FileTime(const geVFile_Time *, LPFILETIME Win32FileTime);
 	// Converts a geVFile time to a Win32 FILETIME structure.  This API is the
 	// way to get the file time into a format to do standardized date/time

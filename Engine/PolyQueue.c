@@ -7,7 +7,7 @@
 /*  Firefighter, from what the game's Genesis.dll does.                                 */
 /*                                                                                      */
 /****************************************************************************************/
-#include <windows.h>
+#include "Platform.h"
 #include <stdlib.h>
 #include <string.h>
 

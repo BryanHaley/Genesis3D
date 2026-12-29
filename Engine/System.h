@@ -35,7 +35,7 @@
 
 #include "ErrorLog.h"
 #include "Genesis.h"
-#include <windows.h>
+#include "Platform.h"
 #include "dcommon.h"
 #include "Camera.h"
 #include "PtrTypes.h"

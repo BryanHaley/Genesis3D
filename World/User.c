@@ -31,7 +31,7 @@
 /*                                                                                      */
 /****************************************************************************************/
 #include <Assert.h>
-#include <Windows.h>
+#include "Platform.h"
 
 #include "User.h"
 #include "World.h"

@@ -1185,9 +1185,22 @@ static BOOL D3DMain_ClearBuffers(void)
 //================================================================================
 //	Main_ShowBackBuffer
 //================================================================================
+#ifdef FDNY_MODERN
+static int (*ShouldPresent)(void);
+extern "C" __declspec(dllexport) void SetPresentHook(int (*Hook)(void))
+{
+	ShouldPresent = Hook;
+}
+#endif
+
 BOOL Main_ShowBackBuffer(void)
 {
 	HRESULT		LastError;
+
+#ifdef FDNY_MODERN
+	if (ShouldPresent && !ShouldPresent())
+		return TRUE;
+#endif
 
 	if (!AppInfo.RenderingIsOK) 
 		return TRUE;

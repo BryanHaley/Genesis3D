@@ -110,6 +110,10 @@ typedef enum
 #define GE_RENDER_ADD					(1<<7)			// Added to what is behind it
 #define GE_RENDER_NO_FILTER				(1<<8)			// Shows the texture's pixels when it is near
 #define GE_RENDER_NO_FOG				(1<<9)
+#ifdef FDNY_MODERN
+#define GE_RENDER_OVERLAY				(1<<20)			// Over the view, and measured in the pixels of the window
+#define GE_RENDER_SHARP					(1<<21)			// Its pixels keep sharp edges when it is large
+#endif
 #else
 #define	GE_RENDER_DO_NOT_OCCLUDE_OTHERS	(1<<0)			// Poly will not occlude others
 #define GE_RENDER_DO_NOT_OCCLUDE_SELF	(1<<1)			// Renders under any condition.  Useful for halos, etc...

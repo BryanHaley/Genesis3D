@@ -26,7 +26,7 @@
 
 #include "BaseType.h"
 #include "Vec3d.h"
-#include <windows.h>
+#include "Platform.h"
 #include "DCommon.h"
 #include "VFile.h"
 #include "Motion.h"

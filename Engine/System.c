@@ -512,6 +512,23 @@ static BOOL EnumModesCB(S32 ModeId, char *Name, S32 Width, S32 Height, void *Con
 //===================================================================================
 //	EnumSubDrivers
 //===================================================================================
+#ifdef FDNY_MODERN
+static geBoolean EnumSubDrivers(Sys_DriverInfo *DriverInfo, const char *DriverDirectory)
+{
+	extern BOOL	DriverHook(DRV_Driver **Driver);
+	DRV_Driver	*RDriver;
+	geBoolean	Ret;
+
+	DriverInfo->NumSubDrivers = 0;
+	DriverInfo->CurFileName = "";
+	if (!DriverHook(&RDriver))
+		return GE_FALSE;
+	DriverInfo->RDriver = RDriver;
+	Ret = RDriver->EnumSubDrivers(EnumSubDriversCB, (void*)DriverInfo);
+	DriverInfo->RDriver = NULL;
+	return Ret;
+}
+#else
 static geBoolean EnumSubDrivers(Sys_DriverInfo *DriverInfo, const char *DriverDirectory)
 {
 	int32		i;
@@ -575,5 +592,6 @@ static geBoolean EnumSubDrivers(Sys_DriverInfo *DriverInfo, const char *DriverDi
 
 	return GE_TRUE;
 }
+#endif
 
 

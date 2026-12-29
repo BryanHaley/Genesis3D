@@ -23,7 +23,7 @@
 #define GE_TRACE_H
 
 #include <Assert.h>
-#include <Windows.h>
+#include "Platform.h"
 
 #include "Genesis.h"
 #include "BaseType.h"

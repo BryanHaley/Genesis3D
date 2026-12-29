@@ -44,8 +44,10 @@
 //#define DONT_DO_SPLASH // CB hack
 
 #define WIN32_LEAN_AND_MEAN
-#include <windows.h>
+#include "Platform.h"
+#ifndef FDNY_MODERN
 #include <mmsystem.h> //timeGetTime
+#endif
 #include <stdlib.h> // _MAX_PATH
 #include <direct.h>	// getcwd
 
@@ -744,8 +746,10 @@ Sys_DriverInfo *DrvInfo;
 #endif
 	DrvInfo->RDriver->Shutdown();
 
+#ifndef FDNY_MODERN
 	if (!FreeLibrary(DrvInfo->DriverHandle) )
 		return GE_FALSE;
+#endif
 
 	DrvInfo->Active = GE_FALSE;
 	DrvInfo->RDriver = NULL;
@@ -1633,6 +1637,7 @@ void geEngine_SetAllWorldChangedFlag(geEngine *Engine, geBoolean Flag)
 //=====================================================================================
 //	geEngine_LoadLibrary
 //=====================================================================================
+#ifndef FDNY_MODERN	// there the driver is in the program
 HINSTANCE geEngine_LoadLibrary( const char * lpLibFileName, const char *DriverDirectory)
 {
 	char	Buff[_MAX_PATH];
@@ -1697,6 +1702,7 @@ HINSTANCE geEngine_LoadLibrary( const char * lpLibFileName, const char *DriverDi
 
 return NULL;
 }
+#endif
  
 #if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
 extern GInfo GlobalInfo;		// AHH!!!  Get rid of this!!!
@@ -1743,6 +1749,7 @@ static geBoolean Engine_InitDriver(	geEngine *Engine,
 	DrvInfo->CurDriver = Driver;
 	DrvInfo->CurMode = DriverMode;
 
+#ifndef FDNY_MODERN
 	DrvInfo->DriverHandle = geEngine_LoadLibrary(Driver->FileName, Engine->DriverDirectory);
 
 	if (!DrvInfo->DriverHandle)
@@ -1750,8 +1757,9 @@ static geBoolean Engine_InitDriver(	geEngine *Engine,
 		geErrorLog_Add(GE_ERR_DRIVER_NOT_FOUND, NULL);
 		return GE_FALSE;
 	}
+#endif
 
-	#ifdef LINK_STATIC_DRIVER
+	#if defined(LINK_STATIC_DRIVER) || defined(FDNY_MODERN)
 	{
 		extern BOOL DriverHook(DRV_Driver **Driver);
 		Hook = (DRV_Hook*)DriverHook;
@@ -1897,6 +1905,9 @@ GENESISAPI geBoolean geEngine_RenderWorld(geEngine *Engine, geWorld *World, geCa
 	Width = DInfo->CurMode->Width;
 	Height = DInfo->CurMode->Height;
 
+#ifdef FDNY_MODERN
+	Width = Height = -1;					// The view has the size of the window
+#endif
 	if (Width != -1 && Height != -1)		// If not in window mode...
 	{
 		geFloat		CameraWidth,CameraHeight;
@@ -2257,6 +2268,9 @@ static void Engine_DrawFontBuffer(geEngine *Engine)
 
 static void SubLarge(LARGE_INTEGER *start, LARGE_INTEGER *end, LARGE_INTEGER *delta)
 {
+#ifdef FDNY_MODERN
+	delta->QuadPart = end->QuadPart - start->QuadPart;
+#else
 	_asm {
 		mov ebx,dword ptr [start]
 		mov esi,dword ptr [end]
@@ -2271,6 +2285,7 @@ static void SubLarge(LARGE_INTEGER *start, LARGE_INTEGER *end, LARGE_INTEGER *de
 		mov dword ptr [ebx+0],eax
 		mov dword ptr [ebx+4],edx
 	}
+#endif
 }
 
 

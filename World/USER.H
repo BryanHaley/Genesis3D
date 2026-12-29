@@ -27,7 +27,7 @@
 #define GE_USER_H
 
 #include <Assert.h>
-#include <Windows.h>
+#include "Platform.h"
 
 #include "BaseType.h"
 #include "Vec3d.h"

@@ -23,7 +23,7 @@
 #define GE_ENTITIES_H
 
 #include <Assert.h>
-#include <Windows.h>
+#include "Platform.h"
 
 #include "BaseType.h"
 #include "Errorlog.h"

@@ -23,7 +23,7 @@
 #define GE_PLANE_H
 
 #include <Assert.h>
-#include <Windows.h>
+#include "Platform.h"
 
 #include "GBSPFile.h"
 #include "Vec3d.h"
