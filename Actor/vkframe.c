@@ -191,6 +191,7 @@ void GENESISCC geVKFrame_LinearInterpolation(
 
 
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void GENESISCC geVKFrame_HermiteInterpolation(
 	const void *KF1,		// pointer to first keyframe
 	const void *KF2,		// pointer to second keyframe
@@ -221,24 +222,34 @@ void GENESISCC geVKFrame_HermiteInterpolation(
 	Vec2 = &( ((geVKFrame_Hermite *)KF2)->Key.V);
 
 	{
-		geFloat	t2;			// T sqaured
-		geFloat	t3;			// T cubed
-		geFloat   H1,H2,H3,H4;	// hermite basis function coefficients
+		const geVec3d *D1 = &( ((geVKFrame_Hermite *)KF1)->DDerivative);
+		const geVec3d *D2 = &( ((geVKFrame_Hermite *)KF2)->SDerivative);
+		geFloat_Exact	t2;			// T sqaured
+		geFloat_Exact	t3;			// T cubed
+		geFloat   H1,H2;		// hermite basis function coefficients
+		geFloat_Exact	H3,H4;
 
-		t2 = T * T;
+		t2 = (geFloat_Exact)T * T;
 		t3 = t2 * T;
 	
-		H2 = geFloat_Rounded(-(t3 + t3) + t2*3.0f);
-		H1 = geFloat_Rounded(1.0f - H2);
+		H2 = (geFloat)(t2*3.0f - (t3 + t3));
+		H1 = 1.0f - H2;
 		H4 = t3 - t2;
 		H3 = H4 - t2 + T;   //t3 - 2.0f * t2 + t;
 		
-		geVec3d_Scale(Vec1,H1,VNew);
+		VNew->X = Vec1->X * H1;
+		VNew->Y = Vec1->Y * H1;
+		VNew->Z = Vec1->Z * H1;
 		geVec3d_AddScaled(VNew,Vec2,H2,VNew);
-		geVec3d_AddScaled(VNew,&( ((geVKFrame_Hermite *)KF1)->DDerivative),H3,VNew);
-		geVec3d_AddScaled(VNew,&( ((geVKFrame_Hermite *)KF2)->SDerivative),H4,VNew);
+		VNew->X = (geFloat)(D1->X * H3 + VNew->X);
+		VNew->Y = (geFloat)(D1->Y * H3 + VNew->Y);
+		VNew->Z = (geFloat)(D1->Z * H3 + VNew->Z);
+		VNew->X = (geFloat)(D2->X * H4 + VNew->X);
+		VNew->Y = (geFloat)(D2->Y * H4 + VNew->Y);
+		VNew->Z = (geFloat)(D2->Z * H4 + VNew->Z);
 	}
 }
+#pragma float_control(pop)
 
 
 void GENESISCC geVKFrame_HermiteRecompute(

@@ -230,9 +230,22 @@ geBoolean Trace_GEWorldCollision(geWorld *World, const geVec3d *Mins, const geVe
 	return GE_FALSE;
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+// The Z of a point as if the model had not moved. The original did not round it between the steps.
+static geFloat ModelSpaceZ(const geXForm3d *XForm, const geVec3d *Point, const geVec3d *Pivot)
+{
+	return (geFloat)(GE_SUM3(((double)Point->X - XForm->Translation.X) * XForm->AZ,
+		((double)Point->Y - XForm->Translation.Y) * XForm->BZ,
+		((double)Point->Z - XForm->Translation.Z) * XForm->CZ) + Pivot->Z);
+}
+#endif
+#pragma float_control(pop)
+
 //=====================================================================================
 //	Trace_WorldCollisionExact
 //=====================================================================================
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 geBoolean Trace_WorldCollisionExact(geWorld *World, 
 									const geVec3d *Front, 
 									const geVec3d *Back, 
@@ -249,6 +262,9 @@ geBoolean Trace_WorldCollisionExact(geWorld *World,
 	int32			i, b;
 	geVec3d			NewFront1, NewBack1;
 	geVec3d			NewFront2, NewBack2;
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+	geVec3d			Front2, Back2;
+#endif
 	geWorld_Model	*Models, *BestModel;
 	GFX_Plane		BestPlane, Plane2;
 	Mesh_RenderQ	*BestMesh=NULL;
@@ -257,7 +273,8 @@ geBoolean Trace_WorldCollisionExact(geWorld *World,
 	static geVec3d	MMins = {-1.0f, -1.0f, -1.0f};
 	static geVec3d	MMaxs = { 1.0f,  1.0f,  1.0f};
 	geBoolean		Hit;
-	geFloat			Dist, BestD;
+	geFloat_Exact	Dist;
+	geFloat			BestD;
 
 	assert(World != NULL);
 	assert(World->CurrentBSP != NULL);
@@ -322,6 +339,10 @@ geBoolean Trace_WorldCollisionExact(geWorld *World,
 		geVec3d_Subtract(Front, &Models->Pivot, &NewFront1);
 		geVec3d_Subtract(Back , &Models->Pivot, &NewBack1);
 
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+		Front2 = NewFront1;
+		Back2 = NewBack1;
+#endif
 		// InverseTransform the point about models center of rotation
 		geXForm3d_TransposeTransform(&Models->XForm, &NewFront1, &NewFront2);
 		geXForm3d_TransposeTransform(&Models->XForm, &NewBack1 , &NewBack2);
@@ -329,6 +350,10 @@ geBoolean Trace_WorldCollisionExact(geWorld *World,
 		// push back into world
 		geVec3d_Add(&NewFront2, &Models->Pivot, &NewFront1);
 		geVec3d_Add(&NewBack2 , &Models->Pivot, &NewBack1);
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+		NewFront1.Z = ModelSpaceZ(&Models->XForm, &Front2, &Models->Pivot);
+		NewBack1.Z = ModelSpaceZ(&Models->XForm, &Back2, &Models->Pivot);
+#endif
 		
 		HitSet = FALSE;
 
@@ -346,7 +371,7 @@ geBoolean Trace_WorldCollisionExact(geWorld *World,
 			GlobalPlane.Dist = geVec3d_DotProduct(&GlobalPlane.Normal, &GlobalI);
 
 			geVec3d_Subtract(&GlobalI, Front, &Vect);
-			Dist = geVec3d_Length(&Vect);
+			Dist = GE_LENGTH(&Vect);
 
 			if (Dist < BestD)
 			{
@@ -391,6 +416,7 @@ geBoolean Trace_WorldCollisionExact(geWorld *World,
 
 	return GE_FALSE;
 }
+#pragma float_control(pop)
 
 //=====================================================================================
 //	Trace_WorldCollisionExact2
@@ -398,6 +424,7 @@ geBoolean Trace_WorldCollisionExact(geWorld *World,
 //	FIXME:  This can be replaced by calling Trace_WorldCollisionExact with the GE_COLLIDE_MODELS
 //	flag only...
 //=====================================================================================
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 geBoolean Trace_WorldCollisionExact2(	geWorld *World, 
 										const geVec3d *Front, 
 										const geVec3d *Back, 
@@ -409,6 +436,9 @@ geBoolean Trace_WorldCollisionExact2(	geWorld *World,
 	int32			i;
 	geVec3d			NewFront1, NewBack1;
 	geVec3d			NewFront2, NewBack2;
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+	geVec3d			Front2, Back2;
+#endif
 	geWorld_Model		*Models;
 
 	assert(World != NULL);
@@ -493,6 +523,10 @@ geBoolean Trace_WorldCollisionExact3(geWorld *World,
 		geVec3d_Subtract(Front, &Models[i].Pivot, &NewFront1);
 		geVec3d_Subtract(Back , &Models[i].Pivot, &NewBack1);
 
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+		Front2 = NewFront1;
+		Back2 = NewBack1;
+#endif
 		// InverseTransform the point about models center of rotation
 		geXForm3d_TransposeTransform(&Models[i].XForm, &NewFront1, &NewFront2);
 		geXForm3d_TransposeTransform(&Models[i].XForm, &NewBack1 , &NewBack2);
@@ -500,6 +534,10 @@ geBoolean Trace_WorldCollisionExact3(geWorld *World,
 		// push back into world
 		geVec3d_Add(&NewFront2, &Models[i].Pivot, &NewFront1);
 		geVec3d_Add(&NewBack2 , &Models[i].Pivot, &NewBack1);
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+		NewFront1.Z = ModelSpaceZ(&Models[i].XForm, &Front2, &Models[i].Pivot);
+		NewBack1.Z = ModelSpaceZ(&Models[i].XForm, &Back2, &Models[i].Pivot);
+#endif
 		
 		HitSet = FALSE;
 		
@@ -519,6 +557,7 @@ geBoolean Trace_WorldCollisionExact3(geWorld *World,
 
 	return GE_FALSE;
 }
+#pragma float_control(pop)
 // end change
 
 //=====================================================================================
@@ -529,9 +568,11 @@ geBoolean Trace_WorldCollisionExact3(geWorld *World,
 //	BSPIntersect
 //	Shoot a ray through the tree finding out what solid leafs it passed through
 //=====================================================================================
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 static geBoolean BSPIntersect(geVec3d *Front, geVec3d *Back, int32 Node)
 {
-    geFloat		Fd, Bd, Dist;
+    geFloat_Exact	Fd, Bd;
+    geFloat		Dist;
     int32		Side;
     geVec3d		I;
 	GFX_Plane	*Plane;
@@ -587,6 +628,7 @@ static geBoolean BSPIntersect(geVec3d *Front, geVec3d *Back, int32 Node)
 
 	return GE_FALSE;
 }
+#pragma float_control(pop)
 
 //=====================================================================================
 //	BSPIntersectMesh
@@ -897,11 +939,12 @@ void Trace_ExpandPlaneForBox(GFX_Plane *Plane, geVec3d *Mins, geVec3d *Maxs)
 //=====================================================================================
 //	IntersectLeafSides
 //=====================================================================================
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 static geBoolean PointInLeafSides(const geVec3d *Pos, const GFX_Leaf *Leaf)
 {
 	int32		i, f;
 	GFX_Plane	Plane;
-	geFloat		Dist;
+	geFloat_Exact	Dist;
 
 	f = Leaf->FirstSide;
 
@@ -927,13 +970,15 @@ static geBoolean PointInLeafSides(const geVec3d *Pos, const GFX_Leaf *Leaf)
 
 	return GE_TRUE;
 }
+#pragma float_control(pop)
 
 //=====================================================================================
 //	IntersectLeafSides
 //=====================================================================================
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 BOOL IntersectLeafSides_r(geVec3d *Front, geVec3d *Back, int32 Leaf, int32 Side, int32 PSide)
 {
-	geFloat		Fd, Bd, Dist;
+	geFloat_Exact	Fd, Bd, Dist;
 	GFX_Plane	Plane;
 	int32		RSide, Side2;
 	geVec3d		I, Vec;
@@ -1005,7 +1050,7 @@ BOOL IntersectLeafSides_r(geVec3d *Front, geVec3d *Back, int32 Leaf, int32 Side,
 	else if (IntersectLeafSides_r(&I, Back, Leaf, Side+1, !Side2))
 	{
 		geVec3d_Subtract(&I, &GFront, &Vec);
-		Dist = geVec3d_Length(&Vec);
+		Dist = GE_LENGTH(&Vec);
 
 		// Record the intersection closest to the start of ray
 		if (Dist < BestDist && !HitSet)
@@ -1023,6 +1068,7 @@ BOOL IntersectLeafSides_r(geVec3d *Front, geVec3d *Back, int32 Leaf, int32 Side,
 	
 	return FALSE;	
 }
+#pragma float_control(pop)
 
 //=====================================================================================
 //	IntersectLeafSides2
@@ -1092,15 +1138,6 @@ static	void FindClosestLeafIntersection_r(int32 Node)
 
 #define SIDE_SPACE		0.1f
 #pragma float_control(precise, on, push) // rounds every step, as the original did
-#ifdef GENESIS_FDNY_BEHAVIOR
-// The Z of a point as if the model had not moved. The original did not round it between the steps.
-static geFloat ModelSpaceZ(const geXForm3d *XForm, const geVec3d *Point, const geVec3d *Pivot)
-{
-	return (geFloat)(GE_SUM3(((double)Point->X - XForm->Translation.X) * XForm->AZ,
-		((double)Point->Y - XForm->Translation.Y) * XForm->BZ,
-		((double)Point->Z - XForm->Translation.Z) * XForm->CZ) + Pivot->Z);
-}
-#endif
 
 //=====================================================================================
 //	Trace_WorldCollisionBBox
@@ -1123,7 +1160,8 @@ geBoolean Trace_WorldCollisionBBox(	geWorld	*World,
 	geVec3d			NewFront, NewBack, OMins, OMaxs, BestI, Vect;
 	geVec3d			Impact;
 	int32			i, b;
-	geFloat			Dist, BestD;
+	geFloat_Exact	Dist;
+	geFloat			BestD;
 	Mesh_RenderQ	*BestMesh;
 	#ifdef MESHES
 	Mesh_RenderQ    *Mesh2;
@@ -1132,7 +1170,7 @@ geBoolean Trace_WorldCollisionBBox(	geWorld	*World,
 	geWorld_Model	*BestModel;
 	GFX_Plane		BestPlane, Plane2;
 	geBoolean		Hit;
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	geFloat			BackZ;
 #endif
 
@@ -1156,7 +1194,7 @@ geBoolean Trace_WorldCollisionBBox(	geWorld	*World,
 		if (Mesh_MeshCollisionAll(World, Mins, Maxs, Front, Back, &Impact, &Plane2, &Mesh2, UserFlags))
 		{
 			geVec3d_Subtract(&Impact, Front, &Vect);
-			Dist = geVec3d_Length(&Vect);
+			Dist = GE_LENGTH(&Vect);
 			if (Dist < BestD)
 			{
 				BestD = Dist;
@@ -1244,13 +1282,13 @@ geBoolean Trace_WorldCollisionBBox(	geWorld	*World,
 		geXForm3d_TransposeTransform(&Models->XForm, &GFront, &NewFront);
 		geXForm3d_TransposeTransform(&Models->XForm, &GBack , &NewBack);
 
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 		BackZ = ModelSpaceZ(&Models->XForm, &GBack, &Models->Pivot);
 #endif
 		// push back into world
 		geVec3d_Add(&NewFront, &Models->Pivot, &GFront);
 		geVec3d_Add(&NewBack , &Models->Pivot, &GBack);
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 		GBack.Z = BackZ;
 #endif
 		
@@ -1277,7 +1315,7 @@ geBoolean Trace_WorldCollisionBBox(	geWorld	*World,
 
 			geVec3d_Subtract(&GlobalI, Front, &Vect);
 
-			Dist = geVec3d_Length(&Vect);
+			Dist = GE_LENGTH(&Vect);
 			if (Dist < BestD)
 			{
 				BestD = Dist;
@@ -1326,7 +1364,7 @@ geBoolean Trace_TestModelMove(	geWorld			*World,
 								const geVec3d	*Mins, const geVec3d *Maxs,
 								const geVec3d	*In, geVec3d *Out)
 {
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	geFloat		FrontZ, BackZ;
 #endif
 	geVec3d		NewFront, NewBack, Original;
@@ -1360,14 +1398,14 @@ geBoolean Trace_TestModelMove(	geWorld			*World,
 	// The back gets applied by the dest XForm
 	geXForm3d_TransposeTransform(DXForm, &GBack, &NewBack);
 
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	FrontZ = ModelSpaceZ(&Model->XForm, &GFront, &Model->Pivot);
 	BackZ = ModelSpaceZ(DXForm, &GBack, &Model->Pivot);
 #endif
 	// push back into world
 	geVec3d_Add(&NewFront, &Model->Pivot, &GFront);
 	geVec3d_Add(&NewBack , &Model->Pivot, &GBack);
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	GFront.Z = FrontZ;
 	GBack.Z = BackZ;
 #endif
@@ -1432,7 +1470,7 @@ geBoolean Trace_ModelCollisionBBox(geWorld *World,
 	// geVec3d NewFront, NewBack, Original;
 	geVec3d NewFront, NewBack;
 	//MRB END
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	geFloat	BackZ;
 	double	Z;		// The original did not round the last coordinate before it used it
 #endif
@@ -1461,13 +1499,13 @@ geBoolean Trace_ModelCollisionBBox(geWorld *World,
 	geXForm3d_TransposeTransform(&Model->XForm, &GFront, &NewFront);
 	// The back gets applied by the dest XForm
 	geXForm3d_TransposeTransform(DXForm, &GBack, &NewBack);
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	BackZ = ModelSpaceZ(DXForm, &GBack, &Model->Pivot);
 #endif
 	// push back into world
 	geVec3d_Add(&NewFront, &Model->Pivot, &GFront);
 	geVec3d_Add(&NewBack , &Model->Pivot, &GBack);
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	GBack.Z = BackZ;
 #endif
 	// Make out box out of this move so we only check the leafs it intersected with...
@@ -1494,7 +1532,7 @@ geBoolean Trace_ModelCollisionBBox(geWorld *World,
 		// Find the new plane distance based on the new impact point with the new plane
 		GlobalPlane.Dist = geVec3d_DotProduct(&GlobalPlane.Normal, &GlobalI);
 		geVec3d_MA(&GlobalI, ON_EPSILON, &GlobalPlane.Normal, &GlobalI);
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 		Z = (double)NewFront.Z + Model->Pivot.Z;
 		GlobalPlane.Dist = (geFloat)GE_SUM3((double)GlobalPlane.Normal.X * (geFloat)(NewFront.X + Model->Pivot.X),
 			(double)GlobalPlane.Normal.Y * (geFloat)(NewFront.Y + Model->Pivot.Y), GlobalPlane.Normal.Z * Z);

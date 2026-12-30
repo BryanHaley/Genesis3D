@@ -179,22 +179,23 @@ void GENESISCC geQuaternion_GetVec3d(
 }
 
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void GENESISCC geQuaternion_FromMatrix(
 	const geXForm3d		*M,
 	      geQuaternion	*Q)
 	// takes upper 3 by 3 portion of matrix (rotation sub matrix) 
 	// and generates a quaternion
 {
-	geFloat trace,s;
+	geFloat_Exact trace,s;
 
 	assert( M != NULL );
 	assert( Q != NULL );
 	geQuaternion_Assert( geXForm3d_IsOrthonormal(M)==GE_TRUE );
 
-	trace = M->AX + M->BY + M->CZ;
+	trace = GE_SUM3((geFloat_Exact)M->AX, M->BY, M->CZ);
 	if (trace > 0.0f)
 		{
-			s = (geFloat)sqrt(trace + 1.0f);
+			s = (geFloat_Exact)sqrt(trace + 1.0f);
 			Q->W = s * 0.5f;
 			s = 0.5f / s;
 
@@ -225,7 +226,7 @@ void GENESISCC geQuaternion_FromMatrix(
 			switch (biggest)
 				{
 				case A:
-					s = (geFloat)sqrt( M->AX - (M->BY + M->CZ) + 1.0);
+					s = (geFloat_Exact)sqrt( M->AX - (geFloat)(M->BY + M->CZ) + 1.0);
 					if (s > TRACE_QZERO_TOLERANCE)
 						{
 							Q->X = s * 0.5f;
@@ -236,7 +237,7 @@ void GENESISCC geQuaternion_FromMatrix(
 							break;
 						}
 							// I
-							s = (geFloat)sqrt( M->CZ - (M->AX + M->BY) + 1.0);
+							s = (geFloat_Exact)sqrt( M->CZ - ((geFloat_Exact)M->AX + M->BY) + 1.0);
 							if (s > TRACE_QZERO_TOLERANCE)
 								{
 									Q->Z = s * 0.5f;
@@ -247,7 +248,7 @@ void GENESISCC geQuaternion_FromMatrix(
 									break;
 								}
 							// E
-							s = (geFloat)sqrt( M->BY - (M->CZ + M->AX) + 1.0);
+							s = (geFloat_Exact)sqrt( M->BY - ((geFloat_Exact)M->CZ + M->AX) + 1.0);
 							if (s > TRACE_QZERO_TOLERANCE)
 								{
 									Q->Y = s * 0.5f;
@@ -259,7 +260,7 @@ void GENESISCC geQuaternion_FromMatrix(
 								}
 							break;
 				case E:
-					s = (geFloat)sqrt( M->BY - (M->CZ + M->AX) + 1.0);
+					s = (geFloat_Exact)sqrt( M->BY - ((geFloat_Exact)M->CZ + M->AX) + 1.0);
 					if (s > TRACE_QZERO_TOLERANCE)
 						{
 							Q->Y = s * 0.5f;
@@ -270,7 +271,7 @@ void GENESISCC geQuaternion_FromMatrix(
 							break;
 						}
 							// I
-							s = (geFloat)sqrt( M->CZ - (M->AX + M->BY) + 1.0);
+							s = (geFloat_Exact)sqrt( M->CZ - ((geFloat_Exact)M->AX + M->BY) + 1.0);
 							if (s > TRACE_QZERO_TOLERANCE)
 								{
 									Q->Z = s * 0.5f;
@@ -281,7 +282,7 @@ void GENESISCC geQuaternion_FromMatrix(
 									break;
 								}
 							// A
-							s = (geFloat)sqrt( M->AX - (M->BY + M->CZ) + 1.0);
+							s = (geFloat_Exact)sqrt( M->AX - (geFloat)(M->BY + M->CZ) + 1.0);
 							if (s > TRACE_QZERO_TOLERANCE)
 								{
 									Q->X = s * 0.5f;
@@ -293,7 +294,7 @@ void GENESISCC geQuaternion_FromMatrix(
 								}
 					break;
 				case I:
-					s = (geFloat)sqrt( M->CZ - (M->AX + M->BY) + 1.0);
+					s = (geFloat_Exact)sqrt( M->CZ - ((geFloat_Exact)M->AX + M->BY) + 1.0);
 					if (s > TRACE_QZERO_TOLERANCE)
 						{
 							Q->Z = s * 0.5f;
@@ -304,7 +305,7 @@ void GENESISCC geQuaternion_FromMatrix(
 							break;
 						}
 							// A
-							s = (geFloat)sqrt( M->AX - (M->BY + M->CZ) + 1.0);
+							s = (geFloat_Exact)sqrt( M->AX - (geFloat)(M->BY + M->CZ) + 1.0);
 							if (s > TRACE_QZERO_TOLERANCE)
 								{
 									Q->X = s * 0.5f;
@@ -315,7 +316,7 @@ void GENESISCC geQuaternion_FromMatrix(
 									break;
 								}
 							// E
-							s = (geFloat)sqrt( M->BY - (M->CZ + M->AX) + 1.0);
+							s = (geFloat_Exact)sqrt( M->BY - ((geFloat_Exact)M->CZ + M->AX) + 1.0);
 							if (s > TRACE_QZERO_TOLERANCE)
 								{
 									Q->Y = s * 0.5f;
@@ -332,6 +333,7 @@ void GENESISCC geQuaternion_FromMatrix(
 		}
 	geQuaternion_Assert( geQuaternion_IsUnit(Q) == GE_TRUE );
 }
+#pragma float_control(pop)
 
 #pragma float_control(precise, on, push) // rounds every step, as the original did
 GENESISAPI void GENESISCC geQuaternion_ToMatrix(
@@ -341,7 +343,7 @@ GENESISAPI void GENESISCC geQuaternion_ToMatrix(
 	// portion of a xform
 {
 	geFloat X2,Y2,Z2;		//2*QX, 2*QY, 2*QZ
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	double XX2,XY2,ZW2;		// The original did not round these
 #else
 	geFloat XX2,XY2,ZW2;
@@ -393,6 +395,7 @@ GENESISAPI void GENESISCC geQuaternion_ToMatrix(
 #define EPSILON (0.00001)
 
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void GENESISCC geQuaternion_Slerp(
 	const geQuaternion		*Q0, 
 	const geQuaternion		*Q1, 
@@ -402,7 +405,8 @@ void GENESISCC geQuaternion_Slerp(
 	// resulting quaternion is 'between' q0 and q1
 	// with t==0 being all q0, and t==1 being all q1.
 {
-	geFloat omega,cosom,sinom,Scale0,Scale1;
+	geFloat omega,cosom,OneOverSinom;
+	geFloat_Exact sinom,Scale0,Scale1;
 	geQuaternion QL;
 	assert( Q0 != NULL );
 	assert( Q1 != NULL );
@@ -411,8 +415,13 @@ void GENESISCC geQuaternion_Slerp(
 	geQuaternion_Assert( geQuaternion_IsUnit(Q0) == GE_TRUE );
 	geQuaternion_Assert( geQuaternion_IsUnit(Q1) == GE_TRUE );
 
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+	cosom =		(Q0->Z * Q1->Z) + (Q0->Y * Q1->Y) 
+			  + (Q0->W * Q1->W) + (Q0->X * Q1->X);
+#else
 	cosom =		(Q0->W * Q1->W) + (Q0->X * Q1->X) 
 			  + (Q0->Y * Q1->Y) + (Q0->Z * Q1->Z);
+#endif
 
 	if (cosom < 0)
 		{
@@ -430,17 +439,26 @@ void GENESISCC geQuaternion_Slerp(
 
 	if ( (1.0f - cosom) > EPSILON )
 		{
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+			sinom  = geAcos( cosom );
+			omega  = (geFloat) sinom;
+			sinom  = geSin( sinom );
+			OneOverSinom = (geFloat)(1.0f / sinom);
+			Scale0 = geSin( (1.0f-(geFloat_Exact)T) * omega) * OneOverSinom;
+			Scale1 = geSin( (geFloat_Exact)T*omega) * OneOverSinom;
+#else
 			omega  = (geFloat) acos( cosom );
 			sinom  = (geFloat) sin( omega );
 			Scale0 = (geFloat) sin( (1.0f-T) * omega) / sinom;
 			Scale1 = (geFloat) sin( T*omega) / sinom;
+#endif
 		}
 	else
 		{
 			// has numerical difficulties around cosom == 0
 			// in this case degenerate to linear interpolation
 		
-			Scale0 = 1.0f - T;
+			Scale0 = 1.0f - (geFloat_Exact)T;
 			Scale1 = T;
 		}
 
@@ -451,10 +469,12 @@ void GENESISCC geQuaternion_Slerp(
 	QT-> W = Scale0 * Q0->W + Scale1 * QL.W;
 	geQuaternion_Assert( geQuaternion_IsUnit(QT) == GE_TRUE );
 }
+#pragma float_control(pop)
 
 
 
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 void GENESISCC geQuaternion_SlerpNotShortest(
 	const geQuaternion		*Q0, 
 	const geQuaternion		*Q1, 
@@ -464,7 +484,8 @@ void GENESISCC geQuaternion_SlerpNotShortest(
 	// resulting quaternion is 'between' q0 and q1
 	// with t==0 being all q0, and t==1 being all q1.
 {
-	geFloat omega,cosom,sinom,Scale0,Scale1;
+	geFloat omega,cosom,OneOverSinom;
+	geFloat_Exact sinom,Scale0,Scale1;
 	assert( Q0 != NULL );
 	assert( Q1 != NULL );
 	assert( QT  != NULL );
@@ -472,26 +493,43 @@ void GENESISCC geQuaternion_SlerpNotShortest(
 	geQuaternion_Assert( geQuaternion_IsUnit(Q0) == GE_TRUE );
 	geQuaternion_Assert( geQuaternion_IsUnit(Q1) == GE_TRUE );
 
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+	cosom =		(Q0->Z * Q1->Z) + (Q0->Y * Q1->Y) 
+			  + (Q0->W * Q1->W) + (Q0->X * Q1->X);
+#else
 	cosom =		(Q0->W * Q1->W) + (Q0->X * Q1->X) 
 			  + (Q0->Y * Q1->Y) + (Q0->Z * Q1->Z);
+#endif
 	if ( (1.0f + cosom) > EPSILON )
 		{
 			if ( (1.0f - cosom) > EPSILON )
 				{
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+					sinom  = geAcos( cosom );
+					omega  = (geFloat) sinom;
+					sinom  = geSin( sinom );
+#else
 					omega  = (geFloat) acos( cosom );
 					sinom  = (geFloat) sin( omega );
+#endif
 					// has numerical difficulties around cosom == nPI/2
 					// in this case everything is up for grabs... 
 					//  ...degenerate to linear interpolation
 					if (sinom < EPSILON)
 						{
-							Scale0 = 1.0f - T;
+							Scale0 = 1.0f - (geFloat_Exact)T;
 							Scale1 = T;	
 						}
 					else
 						{
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+							OneOverSinom = (geFloat)(1.0f / sinom);
+							Scale0 = geSin( (1.0f-(geFloat_Exact)T) * omega) * OneOverSinom;
+							Scale1 = geSin( (geFloat_Exact)T*omega) * OneOverSinom;
+#else
 							Scale0 = (geFloat) sin( (1.0f-T) * omega) / sinom;
 							Scale1 = (geFloat) sin( T*omega) / sinom;
+#endif
 						}
 				}
 			else
@@ -499,7 +537,7 @@ void GENESISCC geQuaternion_SlerpNotShortest(
 					// has numerical difficulties around cosom == 0
 					// in this case degenerate to linear interpolation
 				
-					Scale0 = 1.0f - T;
+					Scale0 = 1.0f - (geFloat_Exact)T;
 					Scale1 = T;
 				}
 			QT-> X = Scale0 * Q0->X + Scale1 * Q1->X;
@@ -516,8 +554,8 @@ void GENESISCC geQuaternion_SlerpNotShortest(
 			QT->Y =  Q0->X;
 			QT->Z = -Q0->W;
 			QT->W =  Q0->Z;
-			Scale0 = (geFloat) sin( (1.0f - T) * (QUATERNION_PI*0.5) );
-			Scale1 = (geFloat) sin( T * (QUATERNION_PI*0.5) );
+			Scale0 = geSin( (1.0f - (geFloat_Exact)T) * (QUATERNION_PI*0.5) );
+			Scale1 = geSin( T * (QUATERNION_PI*0.5) );
 			QT-> X = Scale0 * Q0->X + Scale1 * QT->X;
 			QT-> Y = Scale0 * Q0->Y + Scale1 * QT->Y;
 			QT-> Z = Scale0 * Q0->Z + Scale1 * QT->Z;
@@ -525,6 +563,7 @@ void GENESISCC geQuaternion_SlerpNotShortest(
 			geQuaternion_Assert( geQuaternion_IsUnit(QT));
 		}
 }
+#pragma float_control(pop)
 
 void GENESISCC geQuaternion_Multiply(
 	const geQuaternion	*Q1, 

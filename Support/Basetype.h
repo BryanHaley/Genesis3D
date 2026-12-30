@@ -64,7 +64,7 @@ typedef double geDouble;
 
 // Today's compiler keeps what it calculates in the processor, with more digits than a float has. Where the original
 // had stored it as a float, this does the same.
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 static __inline geFloat geFloat_Rounded(geFloat Value)
 {
 	volatile geFloat	Stored = Value;

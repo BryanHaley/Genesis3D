@@ -85,7 +85,7 @@ __inline void geXForm3d_GetInInline(const geXForm3d *M, geVec3d *In)
 #pragma float_control(precise, on, push) // rounds every step, as the original did
 __inline void geXForm3d_TransposeTransformInline(const geXForm3d *M, const geVec3d *V, geVec3d *Result)
 {
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 	struct {double X, Y, Z;} V1;		// The original did not round these
 	V1.X = (double)V->X - M->Translation.X;
 	V1.Y = (double)V->Y - M->Translation.Y;

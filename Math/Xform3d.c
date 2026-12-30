@@ -234,24 +234,31 @@ GENESISAPI void GENESISCC geXForm3d_SetScaling(geXForm3d *M,geFloat x, geFloat y
 #endif
 }
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 GENESISAPI void GENESISCC geXForm3d_RotateX(geXForm3d *M,geFloat RadianAngle)
 	// Rotates M by RadianAngle about X axis
 {
 #if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
 	// The same as multiplying by a rotation, leaving out everything known to be 0 or 1
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+	geFloat_Exact	Cos = geCos(RadianAngle);
+	geFloat	Sin = (geFloat)geSin(RadianAngle);
+	geFloat	X, Y, Z, T;
+#else
 	geFloat	Cos, Sin;
 	geFloat	X, Y, Z, T;
 
 	Cos = (geFloat)cos(RadianAngle);
 	Sin = (geFloat)sin(RadianAngle);
+#endif
 
-	X = Cos*M->BX + (-Sin)*M->CX;
-	Y = Cos*M->BY + (-Sin)*M->CY;
-	Z = Cos*M->BZ + (-Sin)*M->CZ;
+	X = Cos*M->BX + (geFloat)(-Sin)*M->CX;
+	Y = Cos*M->BY + (geFloat)(-Sin)*M->CY;
+	Z = Cos*M->BZ + (geFloat)(-Sin)*M->CZ;
 	M->CX = Sin*M->BX + Cos*M->CX;
 	M->CY = Sin*M->BY + Cos*M->CY;
 	M->CZ = Sin*M->BZ + Cos*M->CZ;
-	T = Cos*M->Translation.Y + (-Sin)*M->Translation.Z;
+	T = Cos*M->Translation.Y + (geFloat)(-Sin)*M->Translation.Z;
 	M->Translation.Z = Sin*M->Translation.Y + Cos*M->Translation.Z;
 
 	M->BX = X;
@@ -269,18 +276,27 @@ GENESISAPI void GENESISCC geXForm3d_RotateX(geXForm3d *M,geFloat RadianAngle)
 	geXForm3d_Assert ( geXForm3d_IsOrthogonal(M) == GE_TRUE );
 #endif
 }
+#pragma float_control(pop)
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 GENESISAPI void GENESISCC geXForm3d_RotateY(geXForm3d *M,geFloat RadianAngle)
 	// Rotates M by RadianAngle about Y axis
 {
 #if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
 	// The same as multiplying by a rotation, leaving out everything known to be 0 or 1
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+	geFloat_Exact	Cos = geCos(RadianAngle);
+	geFloat	Sin = (geFloat)geSin(RadianAngle);
+	geFloat	MinusSin = -Sin;
+	geFloat	X, Y, Z, T;
+#else
 	geFloat	Cos, Sin, MinusSin;
 	geFloat	X, Y, Z, T;
 
 	Cos = (geFloat)cos(RadianAngle);
 	Sin = (geFloat)sin(RadianAngle);
 	MinusSin = -Sin;
+#endif
 
 	X = Cos*M->AX + Sin*M->CX;
 	Y = Cos*M->AY + Sin*M->CY;
@@ -307,20 +323,33 @@ GENESISAPI void GENESISCC geXForm3d_RotateY(geXForm3d *M,geFloat RadianAngle)
 	geXForm3d_Assert ( geXForm3d_IsOrthogonal(M) == GE_TRUE );
 #endif
 }
+#pragma float_control(pop)
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 GENESISAPI void GENESISCC geXForm3d_RotateZ(geXForm3d *M,geFloat RadianAngle)
 	// Rotates M by RadianAngle about Z axis
 {
 #if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
 	// The same as multiplying by a rotation, leaving out everything known to be 0 or 1
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+	geFloat_Exact	Cos = geCos(RadianAngle);
+	geFloat	Sin = (geFloat)geSin(RadianAngle);
+	geFloat	MinusSin = -Sin;
+	geFloat	X, Y, Z, T;
+#else
 	geFloat	Cos, Sin, MinusSin;
 	geFloat	X, Y, Z, T;
 
 	Cos = (geFloat)cos(RadianAngle);
 	Sin = (geFloat)sin(RadianAngle);
 	MinusSin = -Sin;
+#endif
 
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
+	X = Cos*M->AX - geSin(RadianAngle)*M->BX;	// not rounded here
+#else
 	X = Cos*M->AX + MinusSin*M->BX;
+#endif
 	Y = Cos*M->AY + MinusSin*M->BY;
 	Z = Cos*M->AZ + MinusSin*M->BZ;
 	M->BX = Sin*M->AX + Cos*M->BX;
@@ -345,6 +374,7 @@ GENESISAPI void GENESISCC geXForm3d_RotateZ(geXForm3d *M,geFloat RadianAngle)
 	geXForm3d_Assert ( geXForm3d_IsOrthogonal(M) == GE_TRUE );
 #endif
 }
+#pragma float_control(pop)
 
 
 GENESISAPI void GENESISCC geXForm3d_Translate(geXForm3d *M,geFloat x, geFloat y, geFloat z)
@@ -811,6 +841,7 @@ GENESISAPI geBoolean GENESISCC geXForm3d_IsOrthonormal(const geXForm3d *M)
 }
 
 
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 GENESISAPI void GENESISCC geXForm3d_Orthonormalize(geXForm3d *M)
 	// essentially removes scaling (or other distortions) from 
 	// an orthogonal (or nearly orthogonal) matrix 
@@ -843,6 +874,7 @@ GENESISAPI void GENESISCC geXForm3d_Orthonormalize(geXForm3d *M)
 
 	geXForm3d_Assert ( geXForm3d_IsOrthonormal(M) == GE_TRUE );
 }
+#pragma float_control(pop)
 
 
 

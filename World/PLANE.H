@@ -46,31 +46,34 @@ geBoolean GENESISCC Plane_SetGBSP(World_BSP *BSP);
 int32 GENESISCC Plane_FindLeaf(const geWorld *World, int32 Node, const geVec3d *POV);
 
 #if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
-__inline geFloat GENESISCC Plane_PlaneDistanceFast(const GFX_Plane *Plane, const geVec3d *Point)
+#pragma float_control(precise, on, push) // rounds every step, as the original did
+__inline geFloat_Exact GENESISCC Plane_PlaneDistanceFast(const GFX_Plane *Plane, const geVec3d *Point)
 {
-	geFloat	Dist, PDist;
+	geFloat_Exact	Dist;
+	geFloat	PDist;
 
 	PDist = Plane->Dist;
 
 	switch (Plane->Type)
 	{
 		case PLANE_X:
-			Dist = (Point->X - PDist);
+			Dist = ((geFloat_Exact)Point->X - PDist);
 			break;
 		case PLANE_Y:
-			Dist = (Point->Y - PDist);
+			Dist = ((geFloat_Exact)Point->Y - PDist);
 			break;
 		case PLANE_Z:
-			Dist = (Point->Z - PDist);
+			Dist = ((geFloat_Exact)Point->Z - PDist);
 			break;
 	      
 		default:
-			Dist = geVec3d_DotProduct(Point, &Plane->Normal) - PDist;
+			Dist = GE_DOT(Point, &Plane->Normal) - PDist;
 			break;
 	}
 
 	return Dist;
 }
+#pragma float_control(pop)
 #else
 geFloat GENESISCC Plane_PlaneDistanceFast(const GFX_Plane *Plane, const geVec3d *Point);
 #endif

@@ -64,10 +64,36 @@ GENESISAPI geFloat GENESISCC	geVec3d_DistanceBetween(const geVec3d *V1, const ge
 GENESISAPI geBoolean GENESISCC	geVec3d_IsValid(const geVec3d *V);
 
 // The original's compiler added the last product first. The last digit depends on the order.
-#ifdef GENESIS_FDNY_BEHAVIOR
+#if defined(GENESIS_FDNY_BEHAVIOR) && defined(TAS_MATCHING)
 #define GE_SUM3(A, B, C)	((C) + (B) + (A))
+
+#define GE_DOT(A, B)	GE_SUM3((double)(A)->X * (B)->X, (double)(A)->Y * (B)->Y, (double)(A)->Z * (B)->Z)
+#define GE_LENGTH(V)	sqrt(GE_DOT(V, V))
+typedef double geFloat_Exact;	// What the original kept in the processor and did not round to a geFloat
+
+// Not rounded to a geFloat, as in the original. The compiler uses the processor's own instructions for these.
+static __inline double geSin(double Angle)
+{
+	return sin(Angle);
+}
+
+static __inline double geCos(double Angle)
+{
+	return cos(Angle);
+}
+
+static __inline double geAcos(double Cos)
+{
+	return acos(Cos);
+}
 #else
 #define GE_SUM3(A, B, C)	A + B + C
+#define GE_DOT(A, B)	geVec3d_DotProduct(A, B)
+#define GE_LENGTH(V)	geVec3d_Length(V)
+#define geFloat_Exact geFloat
+#define geSin(Angle) ((geFloat)sin(Angle))
+#define geCos(Angle) ((geFloat)cos(Angle))
+#define geAcos(Cos) ((geFloat)acos(Cos))
 #endif
 
 #ifdef __cplusplus

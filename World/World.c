@@ -3535,6 +3535,7 @@ static void CalcBSPModelInfo(World_BSP *BSP)
 //========================================================================================
 //	World_SetModelXForm
 //========================================================================================
+#pragma float_control(precise, on, push) // rounds every step, as the original did
 GENESISAPI geBoolean geWorld_SetModelXForm(geWorld *World, geWorld_Model *Model, const geXForm3d *XForm)
 {
 #if defined(GENESIS_FDNY_MATCHING) || defined(GENESIS_FDNY_BEHAVIOR)
@@ -3640,6 +3641,7 @@ GENESISAPI geBoolean geWorld_SetModelXForm(geWorld *World, geWorld_Model *Model,
 
 	return GE_TRUE;
 }
+#pragma float_control(pop)
 
 //========================================================================================
 //	World_GetModelXForm
